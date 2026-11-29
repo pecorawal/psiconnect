@@ -287,6 +287,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   │   ├── agendamento_confirmado.txt
 │   │   │   ├── alerta_risco.txt
 │   │   │   ├── convite_responsavel.txt
+│   │   │   ├── lembrete_1h.txt
+│   │   │   ├── lembrete_24h.txt
 │   │   │   └── link_sessao.txt
 │   │   ├── erros
 │   │   │   └── erro.html
@@ -431,6 +433,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_templates.py
 └── tree.bak
 
-67 directories, 261 files
+67 directories, 263 files
 ```
 <!-- readme-tree end -->
