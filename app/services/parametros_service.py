@@ -98,6 +98,12 @@ class ParametrosService:
             ChaveParametro.ANTECEDENCIA_LINK_MIN, self.settings.antecedencia_link_min
         )
 
+    async def antecedencia_cancelamento_gratuito_h(self) -> int:
+        return await self.inteiro(
+            ChaveParametro.ANTECEDENCIA_CANCELAMENTO_GRATUITO_H,
+            self.settings.antecedencia_cancelamento_gratuito_h,
+        )
+
     async def ttl_reserva_pagamento_min(self) -> int:
         return await self.inteiro(
             ChaveParametro.TTL_RESERVA_PAGAMENTO_MIN, self.settings.ttl_reserva_pagamento_min

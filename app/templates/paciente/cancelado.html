@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Sessão cancelada{% endblock %}
+
+{% block conteudo %}
+<section class="mx-auto w-full max-w-xl px-4 py-12">
+  <h1 class="text-2xl font-bold text-slate-900">Sessão cancelada</h1>
+  <p class="mt-2 text-sm text-slate-600">
+    A sessão com {{ agendamento.profissional.nome_exibicao }} de
+    {{ agendamento.inicio_utc | data_extenso }}, às {{ agendamento.inicio_utc | hora_br }},
+    foi cancelada.
+  </p>
+
+  {% if credito_devolvido %}
+  <div class="mt-6 rounded-2xl border border-teal-200 bg-teal-50 px-5 py-4 text-sm text-teal-900">
+    A sessão voltou para o seu saldo. Você tem
+    <strong>{{ saldo }} {{ "sessão" if saldo == 1 else "sessões" }}</strong>
+    com {{ agendamento.profissional.nome_exibicao }}.
+  </div>
+
+  <h2 class="mt-8 text-lg font-semibold text-slate-900">Deseja reagendar agora?</h2>
+  <div class="mt-4 flex flex-wrap gap-3">
+    <a href="{{ url_for('escolher_horario', profissional_id=agendamento.profissional_id) }}?reagendar={{ agendamento.id }}"
+       class="rounded-xl bg-teal-700 px-5 py-2.5 font-medium text-white hover:bg-teal-800">
+      Sim, escolher novo horário
+    </a>
+    <a href="{{ url_for('painel') }}"
+       class="rounded-xl border border-slate-300 px-5 py-2.5 font-medium text-slate-700
+              hover:bg-slate-50">
+      Agora não
+    </a>
+  </div>
+  <p class="mt-3 text-xs text-slate-500">
+    A sessão fica no seu saldo e aparece no painel para marcar depois.
+  </p>
+  {% else %}
+  <div class="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+    Como o cancelamento foi feito com menos antecedência do que a política
+    permite, a sessão foi consumida.
+  </div>
+  <a href="{{ url_for('painel') }}"
+     class="mt-6 inline-block rounded-xl bg-teal-700 px-5 py-2.5 font-medium text-white
+            hover:bg-teal-800">Voltar ao painel</a>
+  {% endif %}
+</section>
+{% endblock %}

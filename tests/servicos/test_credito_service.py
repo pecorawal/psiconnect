@@ -250,6 +250,7 @@ class TestDevolucao:
         servico = CreditoService(sessao)
         await servico.consumir(agendamento)
         assert (await servico.saldo(paciente.usuario_id))[0].disponiveis == 4
+        agendamento.status = StatusAgendamento.CONFIRMADO
 
         agenda = AgendamentoService(sessao, ParametrosService(sessao, get_settings()))
         await agenda.cancelar(agendamento.id, por_id=paciente.usuario_id, pelo_paciente=True)

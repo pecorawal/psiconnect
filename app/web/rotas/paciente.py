@@ -3,19 +3,28 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import exists, select
 
 from app.core.deps import Config, DbSession, PacienteAtual, ProvidersAtuais
 from app.core.erros import ErroDominio, NaoEncontrado
 from app.core.templating import responder
-from app.core.tempo import TZ_BR, para_local
+from app.core.tempo import TZ_BR, agora_utc, para_local
 from app.db.sessao import UnitOfWork
-from app.models import MetodoPagamento, SlugPlano
+from app.models import (
+    Agendamento,
+    CreditoSessao,
+    MetodoPagamento,
+    SlugPlano,
+    StatusAgendamento,
+    StatusCredito,
+)
+from app.models.perfil import ProfissionalEspecialidade
 from app.services.agendamento_service import AgendamentoService, PedidoReserva
 from app.services.avaliacao_service import AvaliacaoService
 from app.services.checkout_service import CheckoutService
@@ -113,6 +122,7 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         sessao: DbSession,
         settings: Config,
         profissional_id: uuid.UUID,
+        reagendar: uuid.UUID | None = None,
     ) -> Response:
         # Bloqueia já aqui, e não só no POST: mostrar horários a quem não pode
         # marcar é convidar para uma frustração no último clique.
@@ -126,7 +136,28 @@ def montar(templates: Jinja2Templates) -> APIRouter:
 
         # A consulta é marcada na especialidade que casa com o que o paciente
         # relatou -- não na primeira da lista do profissional.
-        oferta = await matching.melhor_especialidade(paciente.usuario_id, profissional_id)
+        #
+        # No reagendamento, a especialidade é a da sessão cancelada: é nela que
+        # está o crédito devolvido.
+        cancelado = None
+        if reagendar is not None:
+            cancelado = await sessao.get(Agendamento, reagendar)
+            if (
+                cancelado is None
+                or cancelado.paciente_id != paciente.usuario_id
+                or cancelado.profissional_id != profissional_id
+                or cancelado.status is not StatusAgendamento.CANCELADO_PACIENTE
+            ):
+                raise NaoEncontrado("Agendamento não encontrado.")
+            oferta = await sessao.scalar(
+                select(ProfissionalEspecialidade).where(
+                    ProfissionalEspecialidade.profissional_id == profissional_id,
+                    ProfissionalEspecialidade.especialidade_id == cancelado.especialidade_id,
+                    ProfissionalEspecialidade.ativo.is_(True),
+                )
+            )
+        else:
+            oferta = await matching.melhor_especialidade(paciente.usuario_id, profissional_id)
         if oferta is None:
             raise NaoEncontrado("Este profissional ainda não definiu suas especialidades.")
 
@@ -150,6 +181,7 @@ def montar(templates: Jinja2Templates) -> APIRouter:
                 "por_dia": por_dia,
                 "duracao": duracao,
                 "oferta": oferta,
+                "reagendando": cancelado,
             },
         )
 
@@ -188,6 +220,98 @@ def montar(templates: Jinja2Templates) -> APIRouter:
 
         return RedirectResponse(f"/paciente/checkout/{agendamento.id}", status_code=303)
 
+    # --- Cancelamento (ADR 0014) --------------------------------------------
+
+    async def _meu_agendamento(
+        sessao: DbSession, paciente: PacienteAtual, agendamento_id: uuid.UUID
+    ) -> Agendamento:
+        agendamento = await sessao.get(Agendamento, agendamento_id)
+        if agendamento is None or agendamento.paciente_id != paciente.usuario_id:
+            raise NaoEncontrado("Agendamento não encontrado.")
+        return agendamento
+
+    @router.get("/agendamentos/{agendamento_id}/cancelar", name="cancelar_agendamento")
+    async def form_cancelar(
+        request: Request,
+        paciente: PacienteAtual,
+        sessao: DbSession,
+        settings: Config,
+        agendamento_id: uuid.UUID,
+    ) -> Response:
+        agendamento = await _meu_agendamento(sessao, paciente, agendamento_id)
+        horas = await ParametrosService(sessao, settings).antecedencia_cancelamento_gratuito_h()
+        cancelavel = (
+            agendamento.status is StatusAgendamento.CONFIRMADO
+            and agendamento.inicio_utc > agora_utc()
+        )
+        return responder(
+            request,
+            templates,
+            template_completo="paciente/cancelar.html",
+            contexto={
+                "titulo": "Cancelar sessão",
+                "agendamento": agendamento,
+                "cancelavel": cancelavel,
+                "horas_gratuito": horas,
+                "a_tempo": agendamento.inicio_utc - agora_utc() >= timedelta(hours=horas),
+            },
+        )
+
+    @router.post("/agendamentos/{agendamento_id}/cancelar")
+    async def cancelar(
+        request: Request,
+        paciente: PacienteAtual,
+        sessao: DbSession,
+        settings: Config,
+        agendamento_id: uuid.UUID,
+    ) -> Response:
+        await _meu_agendamento(sessao, paciente, agendamento_id)
+        servico = AgendamentoService(sessao, ParametrosService(sessao, settings))
+        async with UnitOfWork(sessao):
+            await servico.cancelar(agendamento_id, por_id=paciente.usuario_id, pelo_paciente=True)
+        return RedirectResponse(
+            f"/paciente/agendamentos/{agendamento_id}/cancelado", status_code=303
+        )
+
+    @router.get("/agendamentos/{agendamento_id}/cancelado", name="agendamento_cancelado")
+    async def cancelado(
+        request: Request,
+        paciente: PacienteAtual,
+        sessao: DbSession,
+        agendamento_id: uuid.UUID,
+    ) -> Response:
+        """Depois de cancelar: reagendar agora ou deixar a sessão no saldo."""
+        agendamento = await _meu_agendamento(sessao, paciente, agendamento_id)
+        if agendamento.status is not StatusAgendamento.CANCELADO_PACIENTE:
+            raise NaoEncontrado("Agendamento não encontrado.")
+
+        # Cancelamento tardio deixa o crédito consumido e preso a esta consulta.
+        consumido = await sessao.scalar(
+            select(
+                exists().where(
+                    CreditoSessao.agendamento_id == agendamento.id,
+                    CreditoSessao.status == StatusCredito.CONSUMIDO,
+                )
+            )
+        )
+        saldo = sum(
+            s.disponiveis
+            for s in await CreditoService(sessao).saldo(paciente.usuario_id)
+            if s.profissional_id == agendamento.profissional_id
+            and s.especialidade_id == agendamento.especialidade_id
+        )
+        return responder(
+            request,
+            templates,
+            template_completo="paciente/cancelado.html",
+            contexto={
+                "titulo": "Sessão cancelada",
+                "agendamento": agendamento,
+                "credito_devolvido": not consumido,
+                "saldo": saldo,
+            },
+        )
+
     # --- Checkout -----------------------------------------------------------
 
     @router.get("/checkout/{agendamento_id}", name="checkout")
@@ -199,8 +323,6 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         providers: ProvidersAtuais,
         agendamento_id: uuid.UUID,
     ) -> Response:
-        from app.models import Agendamento
-
         agendamento = await sessao.get(Agendamento, agendamento_id)
         if agendamento is None or agendamento.paciente_id != paciente.usuario_id:
             raise NaoEncontrado("Agendamento não encontrado.")

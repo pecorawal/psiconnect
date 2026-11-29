@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Cancelar sessão{% endblock %}
+
+{% block conteudo %}
+<section class="mx-auto w-full max-w-xl px-4 py-12">
+  <a href="{{ url_for('painel') }}" class="text-sm text-teal-700 hover:underline">
+    ← Voltar ao painel
+  </a>
+  <h1 class="mt-4 text-2xl font-bold text-slate-900">Cancelar sessão</h1>
+
+  <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+    <p class="font-medium text-slate-900">{{ agendamento.profissional.nome_exibicao }}</p>
+    <p class="mt-1 text-sm text-slate-700">
+      {{ agendamento.inicio_utc | data_extenso }}, às
+      <strong>{{ agendamento.inicio_utc | hora_br }}</strong>
+      <span class="text-slate-400">· {{ agendamento.duracao_min }} min</span>
+    </p>
+  </div>
+
+  {% if not cancelavel %}
+  <p class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm text-slate-700">
+    Esta sessão não pode mais ser cancelada.
+  </p>
+  {% else %}
+    {% if a_tempo %}
+    <p class="mt-6 rounded-2xl border border-teal-200 bg-teal-50 px-5 py-4 text-sm text-teal-900">
+      Faltam mais de {{ horas_gratuito }} horas para a sessão: ao cancelar, ela
+      <strong>volta para o seu saldo</strong> e você pode marcar outro horário
+      quando quiser.
+    </p>
+    {% else %}
+    <p role="alert"
+       class="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+      Faltam menos de {{ horas_gratuito }} horas para a sessão. Pela política de
+      cancelamento, cancelar agora <strong>consome a sessão</strong>, como uma
+      falta.
+    </p>
+    {% endif %}
+
+    <form method="post" class="mt-6 flex flex-wrap gap-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit"
+              class="rounded-xl bg-rose-700 px-5 py-2.5 font-medium text-white hover:bg-rose-800">
+        Cancelar a sessão
+      </button>
+      <a href="{{ url_for('painel') }}"
+         class="rounded-xl border border-slate-300 px-5 py-2.5 font-medium text-slate-700
+                hover:bg-slate-50">Manter a sessão</a>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

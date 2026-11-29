@@ -1,0 +1,12 @@
+{% set assunto %}{{ paciente_nome }} cancelou a sessão de {{ data }} às {{ hora }}{% endset %}
+Olá,
+
+{{ paciente_nome }} cancelou a sessão de {{ data }} às {{ hora }}{% if a_tempo %}
+com antecedência{% else %}, com menos antecedência do que a política permite
+(a sessão foi consumida){% endif %}.
+
+O horário voltou para a sua agenda e pode receber outro paciente. Se preferir
+mantê-lo livre, trave-o no seu painel:
+{{ base_url }}/painel
+
+Equipe PsiConnect

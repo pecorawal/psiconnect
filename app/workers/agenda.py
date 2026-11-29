@@ -29,6 +29,7 @@ from app.models import (
 )
 from app.providers.base import VideoProvider
 from app.services.agendamento_service import AgendamentoService
+from app.services.credito_service import CreditoService
 from app.services.notificacao_service import LEMBRETES, NotificacaoService
 from app.services.parametros_service import ParametrosService
 from app.services.sessao_service import SessaoService
@@ -92,6 +93,9 @@ async def expirar_reservas(sessao: AsyncSession, parametros: ParametrosService) 
 async def marcar_no_show(sessao: AsyncSession, parametros: ParametrosService) -> int:
     """R7 — passada a tolerância, quem não entrou levou falta.
 
+    Falta do paciente consome a sessão; falta do profissional a devolve ao
+    saldo do paciente (ADR 0014).
+
     A decisão usa ``Sessao.paciente_entrou_em`` / ``profissional_entrou_em``,
     que vêm da trilha de eventos. Consultas sem sala preparada não entram aqui:
     se a sala nunca abriu, a falha não foi de ninguém.
@@ -123,6 +127,9 @@ async def marcar_no_show(sessao: AsyncSession, parametros: ParametrosService) ->
             agendamento.status = StatusAgendamento.NO_SHOW_PACIENTE
         elif sessao_atendimento.profissional_entrou_em is None:
             agendamento.status = StatusAgendamento.NO_SHOW_PROFISSIONAL
+            # ADR 0014: a falta do paciente consome a sessão; a do profissional,
+            # não. O paciente não paga pela ausência de quem atende.
+            await CreditoService(sessao).devolver(agendamento.id)
         else:
             continue
         sessao_atendimento.status = StatusSessao.EXPIRADA
@@ -140,8 +147,6 @@ async def marcar_no_show(sessao: AsyncSession, parametros: ParametrosService) ->
 
 async def expirar_creditos(sessao: AsyncSession) -> int:
     """Marca créditos vencidos. Ver `CreditoService.expirar_vencidos`."""
-    from app.services.credito_service import CreditoService
-
     return await CreditoService(sessao).expirar_vencidos()
 
 

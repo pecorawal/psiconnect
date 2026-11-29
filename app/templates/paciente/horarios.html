@@ -23,6 +23,14 @@
     </div>
   </div>
 
+  {% if reagendando %}
+  <p class="mt-6 rounded-2xl border border-teal-200 bg-teal-50 px-5 py-3 text-sm text-teal-900">
+    Reagendando a sessão de {{ reagendando.inicio_utc | data_br }} às
+    {{ reagendando.inicio_utc | hora_br }}. Escolha o novo horário; na
+    confirmação, use a sessão que voltou para o seu saldo.
+  </p>
+  {% endif %}
+
   {% if not por_dia %}
   <div class="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
     <p class="text-slate-600">

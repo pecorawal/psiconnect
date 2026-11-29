@@ -10,6 +10,7 @@ from app.core.deps import DbSession, UsuarioAtual
 from app.core.templating import responder
 from app.core.tempo import agora_utc
 from app.models import Agendamento, Papel, Sessao, StatusAgendamento
+from app.services.cancelamento_service import CancelamentoService
 from app.services.credito_service import CreditoService
 from app.services.protocolo_risco_service import ProtocoloRiscoService
 
@@ -76,6 +77,12 @@ def montar(templates: Jinja2Templates) -> APIRouter:
                     [] if eh_profissional else await CreditoService(sessao).saldo(usuario.id)
                 ),
                 "agora": agora_utc(),
+                # ADR 0014: horários que um paciente cancelou, para travar ou não.
+                "cancelamentos": (
+                    await CancelamentoService(sessao).do_profissional(usuario.id)
+                    if eh_profissional
+                    else []
+                ),
                 # Protocolo de risco: pacientes do profissional em sinal de crise.
                 "alertas_risco": (
                     await ProtocoloRiscoService(sessao).alertas_do_profissional(usuario.id)

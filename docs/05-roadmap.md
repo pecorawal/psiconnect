@@ -115,6 +115,13 @@ precisa entrar no planejamento, e as telas de pontos.
   até o link da sala), consulta marcada depois do momento do lembrete não o
   recebe, e a outbox cancela lembrete em retry de consulta que deixou de estar
   confirmada. Só o paciente recebe: o profissional tem a agenda no painel.
+- **Cancelamento e falta** (N5, [ADR 0014](adr/0014-politica-de-cancelamento-e-falta.md)):
+  o paciente cancela pelo painel; com 2h ou mais de antecedência a sessão volta
+  ao saldo e ele escolhe reagendar na hora ou depois, com menos de 2h ela é
+  consumida. Falta do paciente consome, falta do profissional devolve. O
+  horário volta livre e o profissional vê o cancelamento no painel, podendo
+  travá-lo para não receber outro paciente; `reservar` passou a recusar
+  horário bloqueado. E-mails de cancelamento ao paciente e ao profissional.
 
 ---
 
@@ -190,7 +197,7 @@ nenhuma conta de terceiro.
 | # | Item | Por que está parado |
 |---|---|---|
 | B1 | OAuth do profissional (autorizar a plataforma na conta dele) | Exige aplicação aprovada no painel do MP |
-| B2 | Estorno ponta a ponta: cancelamento → `estornar()` → devolução de crédito | Depende de B1 e da decisão de negócio nº 3 |
+| B2 | Estorno em dinheiro: cancelamento → `estornar()` | Depende de B1. A política está decidida (ADR 0014) e hoje a sessão volta como crédito |
 | B3 | `RegraComissao` com override por profissional ou plano | Só faz sentido com split real |
 | B4 | Homologação em sandbox e teste da assinatura de webhook contra o MP | Precisa de credenciais |
 | B5 | Conciliação de repasses e relatório de saldo liberado | Depende de B1 |
@@ -209,6 +216,6 @@ Nenhuma bloqueia a Fase 1, mas todas precisam de resposta até a fase indicada:
 |---|---|---|
 | ~~1~~ | ~~Quem paga a taxa do gateway?~~ **Resolvido:** sai do profissional; comissão revista para 12% (ADR 0005) | — |
 | 2 | Créditos são atrelados ao profissional — se ele sair, o que acontece com os restantes? | 2 |
-| 3 | Política de no-show e cancelamento: consome crédito? quantas horas antes é gratuito? | 3 |
+| ~~3~~ | ~~Política de no-show e cancelamento~~ **Resolvido:** falta consome; cancelar com 2h ou mais devolve a sessão (ADR 0014) | — |
 | 4 | A plataforma emite NFS-e da consulta (do profissional) ou só da comissão? | 6 |
 | 5 | A plataforma vira prontuário eletrônico? | antes da 5 |
