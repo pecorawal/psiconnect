@@ -47,6 +47,27 @@ class TestCsrf:
             )
         assert r.status_code == 403
 
+    async def test_formulario_sem_htmx_com_token_no_campo_funciona(self, app: FastAPI) -> None:
+        """Sem JS não há header: o token vai no campo oculto do formulário.
+
+        Regressão: o middleware lia o formulário para achar o token, consumia
+        o corpo, e a rota recebia os campos vazios (422 no login).
+        """
+        async with cliente(app) as c:
+            await c.get("/entrar")
+            r = await c.post(
+                "/cadastro/paciente",
+                data={
+                    "nome_completo": "Maria Sem JS",
+                    "email": "maria.semjs@teste.br",
+                    "senha": "senha-boa-2026",
+                    "data_nascimento": "1990-01-01",
+                    "aceite": "1",
+                    "csrf_token": c.cookies[COOKIE_CSRF],
+                },
+            )
+        assert r.status_code == 303
+
     async def test_cookie_de_sessao_e_httponly(self, app: FastAPI) -> None:
         """O cookie de sessão precisa ser invisível ao JS (ADR 0002)."""
         async with cliente(app) as c:
