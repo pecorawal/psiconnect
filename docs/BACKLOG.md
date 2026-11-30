@@ -9,11 +9,12 @@ aqui e atualize a fase correspondente no roadmap no mesmo commit.
 Legenda de prioridade: **P0** bloqueia produção ou é risco · **P1** próximo a
 fazer · **P2** depois · **⛔** bloqueado por algo externo.
 
-## Estado em 2026-11-29
+## Estado em 2026-11-30
 
-- `dev` e `main` sincronizados com o `origin`. PRs #1 a #5 (dev → main)
+- `dev` e `main` sincronizados com o `origin`. PRs #1 a #6 (dev → main)
   mergeados; o #4 levou S1 (alerta de risco), N1 (e-mail SMTP) e o
-  `make app-up`, o #5 os lembretes (N2). Política de cancelamento (N5) na `dev`.
+  `make app-up`, o #5 os lembretes (N2), o #6 a política de cancelamento (N5).
+  Consentimento do profissional na transcrição (S2) na `dev`.
 - Ambiente remontado num PC novo (Fedora, podman). Dependências agora fixadas
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
@@ -41,7 +42,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | # | Item | Prio | Origem |
 |---|---|---|---|
 | ~~S1~~ | ~~Alertar o profissional quando o paciente marca sintoma com `bandeira_risco`~~ ✅ | P0 | Feito em 2026-11-26 (`ProtocoloRiscoService`): e-mail sem dado clínico pela outbox + aviso no painel, só para profissional com vínculo |
-| S2 | Consentimento do **profissional** para a transcrição (disclaimer hoje cobre só o paciente) | P0 antes da Fase 5 | Pendência 3 |
+| ~~S2~~ | ~~Consentimento do **profissional** para a transcrição~~ ✅ | P0 antes da Fase 5 | Feito em 2026-11-30 ([ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md)): termo próprio por sessão, opcional; só transcreve com os dois |
 | S3 | E-mail do encarregado (DPO), canal do titular, RIPD, plano de incidente | P0 antes do 1º usuário | Pendência 6 |
 | S4 | Direitos do titular (art. 18) sobre `SolicitacaoTitular` | P1 (Fase 7) | Pendência 7 |
 | S5 | CSP restrita e rate limiting geral | P1 (Fase 7) | Roadmap |

@@ -50,22 +50,41 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         providers: ProvidersAtuais,
         agendamento_id: uuid.UUID,
     ) -> Response:
-        """Porta de entrada. O paciente vê o disclaimer; o profissional vai direto."""
+        """Porta de entrada: cada um vê o seu termo de transcrição.
+
+        O paciente só passa consentindo; o profissional escolhe entre entrar com
+        ou sem transcrição (ADR 0015).
+        """
         servico = _servico(sessao, settings, providers)
         sessao_atendimento = await servico.buscar_por_agendamento(agendamento_id, usuario)
+        eh_profissional = usuario.id == sessao_atendimento.agendamento.profissional_id
 
-        if usuario.papel is Papel.PROFISSIONAL or sessao_atendimento.transcricao_consentida:
+        ja_consentiu = (
+            sessao_atendimento.transcricao_consentida_profissional
+            if eh_profissional
+            else sessao_atendimento.transcricao_consentida_paciente
+        )
+        if ja_consentiu:
             return RedirectResponse(f"/sessao/{agendamento_id}/lobby", status_code=303)
 
-        termos = await TermosService(sessao).vigentes(TipoTermo.CONSENT_TRANSCRICAO)
+        tipo = (
+            TipoTermo.CONSENT_TRANSCRICAO_PROFISSIONAL
+            if eh_profissional
+            else TipoTermo.CONSENT_TRANSCRICAO
+        )
+        termos = await TermosService(sessao).vigentes(tipo)
         return responder(
             request,
             templates,
-            template_completo="sessao/disclaimer.html",
+            template_completo=(
+                "sessao/disclaimer_profissional.html"
+                if eh_profissional
+                else "sessao/disclaimer.html"
+            ),
             contexto={
                 "titulo": "Antes de entrar",
                 "sessao": sessao_atendimento,
-                "termo": termos.get(TipoTermo.CONSENT_TRANSCRICAO),
+                "termo": termos.get(tipo),
             },
         )
 

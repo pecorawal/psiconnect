@@ -123,6 +123,26 @@ Você pode solicitar a exclusão da transcrição a qualquer momento.
 Ao marcar a caixa abaixo, você declara estar ciente e de acordo.
 """.strip()
 
+CONSENT_TRANSCRICAO_PROFISSIONAL = """
+# Consentimento do profissional para a transcrição da sessão
+
+A transcrição converte em texto **tudo** o que for falado, inclusive as suas
+falas e intervenções. Por isso ela depende também do seu consentimento, dado
+sessão a sessão.
+
+**O que acontece se você autorizar:**
+- O áudio é convertido em texto durante a sessão; **o áudio e o vídeo não são
+  gravados nem armazenados.**
+- O texto é armazenado **cifrado** e fica acessível a você e ao paciente.
+- A transcrição **não constitui prontuário** e não substitui o registro
+  documental exigido pelo Conselho Federal de Psicologia.
+
+**Se você não autorizar**, a sessão acontece normalmente, sem transcrição. A
+recusa não tem nenhuma consequência para você na plataforma.
+
+Ao marcar a caixa abaixo, você consente com a transcrição desta sessão.
+""".strip()
+
 CONTRATO_PROFISSIONAL = """
 # Contrato de prestação de serviços — profissional
 
@@ -191,6 +211,11 @@ TERMOS: tuple[Def, ...] = (
     Def(TipoTermo.POLITICA_PRIVACIDADE, "Política de privacidade", POLITICA_PRIVACIDADE),
     Def(TipoTermo.CONSENT_DADOS_SAUDE, "Consentimento — dados de saúde", CONSENT_DADOS_SAUDE),
     Def(TipoTermo.CONSENT_TRANSCRICAO, "Ciência — transcrição da sessão", CONSENT_TRANSCRICAO),
+    Def(
+        TipoTermo.CONSENT_TRANSCRICAO_PROFISSIONAL,
+        "Consentimento do profissional — transcrição da sessão",
+        CONSENT_TRANSCRICAO_PROFISSIONAL,
+    ),
     Def(TipoTermo.CONTRATO_PROFISSIONAL, "Contrato do profissional", CONTRATO_PROFISSIONAL),
     Def(
         TipoTermo.CONSENT_RESPONSAVEL,

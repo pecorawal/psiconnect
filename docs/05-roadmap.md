@@ -156,7 +156,8 @@ vale vendorizar o SDK para uma grade de vídeo própria.
 
 ## Fase 5 — Transcrição e busca vetorial (~2 semanas)
 
-Consentimento específico por sessão, áudio → `TranscriptionProvider` → trechos →
+Consentimento específico por sessão — do paciente e do profissional, já
+coletados; só transcreve com `Sessao.transcricao_ativa` ([ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md)) —, áudio → `TranscriptionProvider` → trechos →
 AES-GCM → embeddings → pgvector com índice HNSW; **o áudio nunca toca o disco**;
 busca semântica restrita ao dono; retenção e expurgo; "baixar" e "excluir minha
 transcrição" (art. 18).

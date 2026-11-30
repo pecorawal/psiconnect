@@ -56,7 +56,7 @@ async def cenario(
         sala_nome="psi-teste",
         sala_url="http://teste/sessao/simulada/psi-teste",
         status=StatusSessao.SALA_PRONTA,
-        transcricao_consentida=True,
+        transcricao_consentida_paciente=True,
     )
     sessao.add(atendimento)
     await sessao.flush()
