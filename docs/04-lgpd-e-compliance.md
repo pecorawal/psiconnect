@@ -74,10 +74,11 @@ exportação e responsabilidade mudam — exige nova ADR e revisão jurídica.
    do projeto → recomendação técnica: **transcrever localmente**
    (`faster-whisper`), com API de terceiro apenas por opt-in explícito.
 3. ~~**Consentimento do profissional** para a transcrição.~~ Resolvido no
-   [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md): termo
-   próprio, por sessão e opcional; só transcreve com os dois consentimentos.
-   Fica em aberto se o do paciente também deve deixar de ser condição de
-   entrada (ver S6).
+   [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md):
+   transcrição obrigatória, com aceite por sessão de paciente e profissional;
+   o termo declara o uso anonimizado para IA e que o histórico não acompanha
+   a troca de profissional. **[JURÍDICO]** validade do aceite obrigatório para
+   dado de saúde e do uso para IA vão para o parecer (item 1).
 4. **[JURÍDICO] Menores de 18** — art. 14 exige consentimento de ao menos um
    dos pais ou responsável, e a taxonomia inclui "infantil" e "adolescente".
    **Recomendação: bloquear menores de 18 na Fase 1**, explicitamente, e

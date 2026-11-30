@@ -70,9 +70,15 @@ Tratamos seus dados conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018
   auditoria.
 
 ## O que NÃO guardamos
-**Não gravamos o áudio nem o vídeo das suas sessões.** Quando a transcrição está
-ativa e você consente, o áudio é processado e descartado; guardamos apenas o
-texto, cifrado.
+**Não gravamos o áudio nem o vídeo das suas sessões.** A transcrição faz parte
+do atendimento: o áudio é convertido em texto e descartado, e guardamos apenas o
+texto, cifrado, acessível somente a você e ao profissional daquela sessão. Se
+você mudar de profissional, o histórico não vai para o novo.
+
+## Inteligência artificial
+Poderemos usar as transcrições de forma **anonimizada**, sem nada que
+identifique você ou o profissional, para desenvolver e melhorar ferramentas de
+inteligência artificial. Nenhuma pessoa lê o conteúdo identificado.
 
 ## Com quem compartilhamos
 - Com o profissional que você escolher, no necessário ao atendimento.
@@ -108,39 +114,57 @@ A revogação impede novos tratamentos com base neste consentimento.
 """.strip()
 
 CONSENT_TRANSCRICAO = """
-# Ciência sobre a transcrição da sessão
+# Transcrição da sessão
 
-Esta sessão terá **transcrição automática** do que for falado, para auxiliar o
-profissional no acompanhamento do seu caso.
+A **transcrição automática** do que for falado é parte obrigatória do
+atendimento no PsiConnect. Sem este aceite não é possível entrar na sessão.
 
 **O que acontece:**
 - O áudio é convertido em texto durante a sessão.
-- O texto é armazenado **cifrado** e fica acessível a você e ao profissional.
-- **O áudio e o vídeo não são gravados nem armazenados.**
+- **O áudio e o vídeo não são gravados nem armazenados.** Só o texto permanece.
+- O texto é armazenado **cifrado** e é **sigiloso**: o conteúdo fica acessível
+  somente a você e ao profissional que atendeu esta sessão.
 
-Você pode solicitar a exclusão da transcrição a qualquer momento.
+**Uso para inteligência artificial:** a plataforma poderá usar as transcrições
+de forma **anonimizada** (sem nome, contato ou qualquer dado que identifique
+você ou o profissional) para desenvolver e melhorar ferramentas de
+inteligência artificial. Nenhuma pessoa lê o conteúdo identificado.
+
+**Se você mudar de profissional**, o histórico das sessões **não** é levado para
+o novo profissional. Por questões éticas, cada profissional tem a própria
+abordagem de trabalho, e o novo atendimento começa do zero com ele.
+
+Você pode solicitar a exclusão das suas transcrições a qualquer momento.
 
 Ao marcar a caixa abaixo, você declara estar ciente e de acordo.
 """.strip()
 
 CONSENT_TRANSCRICAO_PROFISSIONAL = """
-# Consentimento do profissional para a transcrição da sessão
+# Transcrição da sessão — profissional
 
-A transcrição converte em texto **tudo** o que for falado, inclusive as suas
-falas e intervenções. Por isso ela depende também do seu consentimento, dado
-sessão a sessão.
+A **transcrição automática** do que for falado, inclusive as suas falas e
+intervenções, é parte obrigatória do atendimento no PsiConnect. Sem este aceite
+não é possível entrar na sessão.
 
-**O que acontece se você autorizar:**
-- O áudio é convertido em texto durante a sessão; **o áudio e o vídeo não são
-  gravados nem armazenados.**
-- O texto é armazenado **cifrado** e fica acessível a você e ao paciente.
+**O que acontece:**
+- O áudio é convertido em texto durante a sessão.
+- **O áudio e o vídeo não são gravados nem armazenados.** Só o texto permanece.
+- O texto é armazenado **cifrado** e é **sigiloso**: o conteúdo fica acessível
+  somente a você e ao paciente desta sessão.
 - A transcrição **não constitui prontuário** e não substitui o registro
   documental exigido pelo Conselho Federal de Psicologia.
 
-**Se você não autorizar**, a sessão acontece normalmente, sem transcrição. A
-recusa não tem nenhuma consequência para você na plataforma.
+**Uso para inteligência artificial:** a plataforma poderá usar as transcrições
+de forma **anonimizada** (sem nome, contato, registro profissional ou qualquer
+dado que identifique você ou o paciente) para desenvolver e melhorar
+ferramentas de inteligência artificial. Nenhuma pessoa lê o conteúdo
+identificado.
 
-Ao marcar a caixa abaixo, você consente com a transcrição desta sessão.
+**Se o paciente mudar de profissional**, o histórico das sessões com você
+**não** é levado para o outro profissional, e o de outros profissionais não é
+trazido para você.
+
+Ao marcar a caixa abaixo, você declara estar ciente e de acordo.
 """.strip()
 
 CONTRATO_PROFISSIONAL = """
@@ -210,10 +234,10 @@ TERMOS: tuple[Def, ...] = (
     Def(TipoTermo.TERMOS_USO, "Termos de uso", TERMOS_USO),
     Def(TipoTermo.POLITICA_PRIVACIDADE, "Política de privacidade", POLITICA_PRIVACIDADE),
     Def(TipoTermo.CONSENT_DADOS_SAUDE, "Consentimento — dados de saúde", CONSENT_DADOS_SAUDE),
-    Def(TipoTermo.CONSENT_TRANSCRICAO, "Ciência — transcrição da sessão", CONSENT_TRANSCRICAO),
+    Def(TipoTermo.CONSENT_TRANSCRICAO, "Transcrição da sessão", CONSENT_TRANSCRICAO),
     Def(
         TipoTermo.CONSENT_TRANSCRICAO_PROFISSIONAL,
-        "Consentimento do profissional — transcrição da sessão",
+        "Transcrição da sessão — profissional",
         CONSENT_TRANSCRICAO_PROFISSIONAL,
     ),
     Def(TipoTermo.CONTRATO_PROFISSIONAL, "Contrato do profissional", CONTRATO_PROFISSIONAL),
@@ -258,3 +282,42 @@ async def semear_termos(sessao: AsyncSession) -> int:
         novos += 1
     await sessao.flush()
     return novos
+
+
+async def publicar_termos_alterados(sessao: AsyncSession) -> list[tuple[TipoTermo, int]]:
+    """Publica nova versão de cada termo cujo texto aqui difere do vigente.
+
+    Ato deliberado (``python -m app.seeds --publicar-termos``), nunca parte do
+    seed normal: a versão anterior é encerrada, não editada, e os aceites
+    antigos continuam provando o texto que cada pessoa leu.
+    """
+    vigentes = {
+        t.tipo: t
+        for t in (
+            await sessao.execute(
+                select(TermoVersionado).where(TermoVersionado.vigente_ate.is_(None))
+            )
+        ).scalars()
+    }
+    agora = agora_utc()
+    publicados = []
+    for d in TERMOS:
+        atual = vigentes.get(d.tipo)
+        if atual is None or atual.hash_sha256 == hash_conteudo(d.conteudo):
+            continue
+        atual.vigente_ate = agora
+        # O índice parcial admite um só vigente por tipo: encerrar antes de inserir.
+        await sessao.flush()
+        sessao.add(
+            TermoVersionado(
+                tipo=d.tipo,
+                versao=atual.versao + 1,
+                titulo=d.titulo,
+                conteudo_md=d.conteudo,
+                hash_sha256=hash_conteudo(d.conteudo),
+                vigente_desde=agora,
+            )
+        )
+        publicados.append((d.tipo, atual.versao + 1))
+    await sessao.flush()
+    return publicados

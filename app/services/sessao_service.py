@@ -133,20 +133,14 @@ class SessaoService:
         ip: str | None = None,
         user_agent: str | None = None,
     ) -> None:
-        """Consentimento para a transcrição desta sessão.
+        """Aceite do termo de transcrição desta sessão (ADR 0015).
 
-        O aceite é gravado com o hash do texto exato exibido, ligado a esta
-        sessão específica — não é um consentimento global.
-
-        - **Paciente**: sem o checkbox marcado, não há entrada.
-        - **Profissional** (ADR 0015): consentir é opcional. Sem o aceite ele
-          entra do mesmo jeito e a sessão não é transcrita; nada é gravado,
-          porque não há o que provar sobre um consentimento que não existiu.
+        A transcrição é obrigatória: sem o aceite, nem paciente nem
+        profissional entram. Cada um aceita o próprio termo, gravado com o hash
+        do texto exato exibido e ligado a esta sessão específica.
         """
         eh_profissional = usuario.id == sessao.agendamento.profissional_id
         if not aceitou:
-            if eh_profissional:
-                return
             raise ConsentimentoNecessario()
 
         tipo = (
@@ -173,6 +167,8 @@ class SessaoService:
             raise SessaoNaoDisponivel("A sala abre 20 minutos antes do horário.")
 
         if eh_profissional:
+            if not sessao.transcricao_consentida_profissional:
+                raise ConsentimentoNecessario()
             if sessao.profissional_entrou_em is None:
                 sessao.profissional_entrou_em = agora
                 await self._registrar_evento(sessao, TipoEventoSessao.ENTROU_SALA, usuario.id)
@@ -240,6 +236,10 @@ class SessaoService:
         tinha efeito visível; com sala de verdade, é entrar sem ser chamado.
         """
         eh_dono = usuario.id == sessao.agendamento.profissional_id
+        # A sala é acessível pela URL direta: o aceite é checado aqui também,
+        # não só no lobby.
+        if eh_dono and not sessao.transcricao_consentida_profissional:
+            raise ConsentimentoNecessario()
         if not eh_dono and sessao.paciente_admitido_em is None:
             raise SessaoNaoDisponivel("Aguarde o profissional admitir você na sala.")
         return await self.video.emitir_token(

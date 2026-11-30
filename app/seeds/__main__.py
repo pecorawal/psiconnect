@@ -2,6 +2,7 @@
 
     python -m app.seeds           # taxonomias, planos, parâmetros, termos
     python -m app.seeds --demo    # + usuários e dados de demonstração
+    python -m app.seeds --publicar-termos  # nova versão dos termos alterados
 
 Idempotente: pode rodar quantas vezes for preciso.
 """
@@ -21,12 +22,12 @@ from app.seeds.papeis import semear_papeis
 from app.seeds.parametros import atualizar_parametros, semear_parametros
 from app.seeds.planos import semear_planos
 from app.seeds.sintomas import semear_sintomas
-from app.seeds.termos import semear_termos
+from app.seeds.termos import publicar_termos_alterados, semear_termos
 
 log = get_logger(__name__)
 
 
-async def executar(com_demo: bool, atualizar: bool = False) -> None:
+async def executar(com_demo: bool, atualizar: bool = False, publicar_termos: bool = False) -> None:
     settings = get_settings()
     configurar_logging(settings)
     init_engine(settings)
@@ -45,6 +46,10 @@ async def executar(com_demo: bool, atualizar: bool = False) -> None:
         log.info("seed.sintomas", novos=sintomas, ligacoes=ligacoes)
         log.info("seed.planos", novos=await semear_planos(sessao))
         log.info("seed.termos", novos=await semear_termos(sessao))
+        if publicar_termos:
+            # Texto novo exige novo aceite: é decisão do dono do produto.
+            for tipo, versao in await publicar_termos_alterados(sessao):
+                log.warning("seed.termo_publicado", tipo=tipo.value, versao=versao)
 
         if com_demo:
             if settings.eh_producao:
@@ -81,8 +86,22 @@ def main() -> int:
             "ambiente (comissão, limites). Não reprecifica compras passadas."
         ),
     )
+    parser.add_argument(
+        "--publicar-termos",
+        action="store_true",
+        help=(
+            "publica nova versão de cada termo cujo texto no código difere do "
+            "vigente. Os aceites antigos continuam valendo para o texto que provam."
+        ),
+    )
     args = parser.parse_args()
-    asyncio.run(executar(com_demo=args.demo, atualizar=args.atualizar_parametros))
+    asyncio.run(
+        executar(
+            com_demo=args.demo,
+            atualizar=args.atualizar_parametros,
+            publicar_termos=args.publicar_termos,
+        )
+    )
     return 0
 
 

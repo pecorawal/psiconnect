@@ -68,8 +68,8 @@ class Sessao(UUIDPk, Timestamps, Base):
     transcricao_consentida_paciente: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
     )
-    #: Consentimento do profissional, também por sessão (ADR 0015). Ele pode
-    #: entrar sem dar: aí a sessão simplesmente não é transcrita.
+    #: Aceite do profissional, também por sessão e obrigatório para entrar
+    #: (ADR 0015).
     transcricao_consentida_profissional: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
     )
@@ -86,7 +86,11 @@ class Sessao(UUIDPk, Timestamps, Base):
 
     @property
     def transcricao_ativa(self) -> bool:
-        """Só transcreve com o consentimento dos **dois** titulares da conversa."""
+        """Só transcreve com o aceite dos **dois** titulares da conversa.
+
+        Como os dois aceites são condição de entrada, numa sessão em andamento
+        isto é sempre verdadeiro; a checagem fica como defesa do pipeline.
+        """
         return self.transcricao_consentida_paciente and self.transcricao_consentida_profissional
 
     def __repr__(self) -> str:

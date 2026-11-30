@@ -1,4 +1,4 @@
-"""Consentimento do profissional para a transcrição (ADR 0015)."""
+"""Aceite obrigatório do termo de transcrição pelo profissional (ADR 0015)."""
 
 from __future__ import annotations
 
@@ -33,7 +33,9 @@ class TestPortaDoProfissional:
     async def test_profissional_ve_o_proprio_termo(
         self, app: FastAPI, sessao: AsyncSession, settings: Settings
     ) -> None:
-        profissional, _, agendamento, _ = await cenario(sessao)
+        profissional, _, agendamento, atendimento = await cenario(sessao)
+        atendimento.transcricao_consentida_profissional = False
+        await sessao.flush()
         async with cliente(app) as c:
             await logar(c, sessao, settings, profissional.usuario_id)
             r = await c.get(f"/sessao/{agendamento.id}")
@@ -42,21 +44,29 @@ class TestPortaDoProfissional:
         assert "Transcrição desta sessão" in r.text
         # O texto do termo vai na íntegra: é ele que o hash do aceite prova.
         assert "não constitui prontuário" in r.text
-        assert "sessão acontece normalmente, sem transcrição" in r.text
+        assert "anonimizada" in r.text
+        assert "é obrigatória" in r.text
 
-    async def test_entrar_sem_consentir_e_permitido_e_nao_transcreve(
+    async def test_sem_aceite_nao_entra(
         self, app: FastAPI, sessao: AsyncSession, settings: Settings
     ) -> None:
         profissional, _, agendamento, atendimento = await cenario(sessao)
+        atendimento.transcricao_consentida_profissional = False
+        await sessao.flush()
         async with cliente(app) as c:
             headers = await logar(c, sessao, settings, profissional.usuario_id)
             r = await c.post(f"/sessao/{agendamento.id}/consentir", data={}, headers=headers)
+            assert r.status_code == 422
 
-        assert r.status_code == 303
-        assert r.headers["location"] == f"/sessao/{agendamento.id}/lobby"
+            # Pela URL direta do lobby ou da sala, volta para o termo.
+            for caminho in ("lobby", "sala"):
+                r = await c.get(f"/sessao/{agendamento.id}/{caminho}")
+                assert r.status_code == 303, caminho
+                assert r.headers["location"] == f"/sessao/{agendamento.id}"
+
         await sessao.refresh(atendimento)
         assert atendimento.transcricao_consentida_profissional is False
-        assert atendimento.transcricao_ativa is False
+        assert atendimento.profissional_entrou_em is None
         assert TipoTermo.CONSENT_TRANSCRICAO_PROFISSIONAL not in await aceites_da_sessao(
             sessao, atendimento.id
         )
@@ -65,6 +75,8 @@ class TestPortaDoProfissional:
         self, app: FastAPI, sessao: AsyncSession, settings: Settings
     ) -> None:
         profissional, _, agendamento, atendimento = await cenario(sessao)
+        atendimento.transcricao_consentida_profissional = False
+        await sessao.flush()
         async with cliente(app) as c:
             headers = await logar(c, sessao, settings, profissional.usuario_id)
             r = await c.post(
@@ -87,6 +99,8 @@ class TestPortaDoProfissional:
         self, app: FastAPI, sessao: AsyncSession, settings: Settings
     ) -> None:
         _, _, agendamento, atendimento = await cenario(sessao)
+        atendimento.transcricao_consentida_profissional = False
+        await sessao.flush()
         outro = await f.criar_profissional(sessao, nome="Outro Profissional")
         async with cliente(app) as c:
             headers = await logar(c, sessao, settings, outro.usuario_id)
@@ -111,29 +125,19 @@ class TestTranscricaoSoComOsDois:
         atendimento.transcricao_consentida_profissional = profissional
         assert atendimento.transcricao_ativa is ativa
 
-    @pytest.mark.parametrize(
-        ("profissional_consentiu", "selo"),
-        [(True, "Transcrição ativa"), (False, "Sem transcrição")],
-    )
-    async def test_sala_mostra_ao_paciente_se_ha_transcricao(
-        self,
-        app: FastAPI,
-        sessao: AsyncSession,
-        settings: Settings,
-        profissional_consentiu: bool,
-        selo: str,
+
+class TestTermoDoPaciente:
+    async def test_paciente_e_avisado_de_ia_e_de_troca_de_profissional(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
     ) -> None:
-        """O paciente consentiu esperando transcrição: precisa ver que não há."""
-        from app.core.tempo import agora_utc
-
         _, paciente, agendamento, atendimento = await cenario(sessao)
-        atendimento.transcricao_consentida_profissional = profissional_consentiu
-        atendimento.paciente_admitido_em = agora_utc()
+        atendimento.transcricao_consentida_paciente = False
         await sessao.flush()
-
         async with cliente(app) as c:
             await logar(c, sessao, settings, paciente.usuario_id)
-            r = await c.get(f"/sessao/{agendamento.id}/sala")
+            r = await c.get(f"/sessao/{agendamento.id}")
 
         assert r.status_code == 200
-        assert selo in r.text
+        assert "anonimizada" in r.text
+        assert "o histórico não vai junto" in r.text
+        assert "não são gravados" in r.text

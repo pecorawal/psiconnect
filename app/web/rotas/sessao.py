@@ -17,7 +17,7 @@ from app.core.logging import get_logger
 from app.core.sse import CABECALHOS, KEEPALIVE, MEDIA_TYPE, formatar_evento
 from app.core.templating import responder
 from app.db.sessao import UnitOfWork
-from app.models import Papel, TipoTermo
+from app.models import Papel, Sessao, TipoTermo, Usuario
 from app.services.parametros_service import ParametrosService
 from app.services.sessao_service import SessaoService
 from app.services.termos_service import TermosService
@@ -37,6 +37,13 @@ DURACAO_MAXIMA_STREAM_S = 900.0
 RETRY_CLIENTE_MS = 3000
 
 
+def _aceitou(sessao_atendimento: Sessao, usuario: Usuario) -> bool:
+    """Se este participante já aceitou o termo de transcrição desta sessão."""
+    if usuario.id == sessao_atendimento.agendamento.profissional_id:
+        return sessao_atendimento.transcricao_consentida_profissional
+    return sessao_atendimento.transcricao_consentida_paciente
+
+
 def montar(templates: Jinja2Templates) -> APIRouter:
     def _servico(sessao: DbSession, settings: Config, providers: ProvidersAtuais) -> SessaoService:
         return SessaoService(sessao, ParametrosService(sessao, settings), providers.video)
@@ -50,21 +57,15 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         providers: ProvidersAtuais,
         agendamento_id: uuid.UUID,
     ) -> Response:
-        """Porta de entrada: cada um vê o seu termo de transcrição.
+        """Porta de entrada: cada um vê e aceita o seu termo de transcrição.
 
-        O paciente só passa consentindo; o profissional escolhe entre entrar com
-        ou sem transcrição (ADR 0015).
+        O aceite é obrigatório para os dois (ADR 0015).
         """
         servico = _servico(sessao, settings, providers)
         sessao_atendimento = await servico.buscar_por_agendamento(agendamento_id, usuario)
         eh_profissional = usuario.id == sessao_atendimento.agendamento.profissional_id
 
-        ja_consentiu = (
-            sessao_atendimento.transcricao_consentida_profissional
-            if eh_profissional
-            else sessao_atendimento.transcricao_consentida_paciente
-        )
-        if ja_consentiu:
+        if _aceitou(sessao_atendimento, usuario):
             return RedirectResponse(f"/sessao/{agendamento_id}/lobby", status_code=303)
 
         tipo = (
@@ -123,6 +124,10 @@ def montar(templates: Jinja2Templates) -> APIRouter:
     ) -> Response:
         servico = _servico(sessao, settings, providers)
         sessao_atendimento = await servico.buscar_por_agendamento(agendamento_id, usuario)
+        # Cortesia, como na sala: sem o aceite, o serviço recusaria; mandar
+        # para o termo é mais útil do que uma página de erro.
+        if not _aceitou(sessao_atendimento, usuario):
+            return RedirectResponse(f"/sessao/{agendamento_id}", status_code=303)
 
         async with UnitOfWork(sessao):
             estado = await servico.entrar_no_lobby(sessao_atendimento, usuario)
@@ -276,8 +281,10 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         sessao_atendimento = await servico.buscar_por_agendamento(agendamento_id, usuario)
         eh_profissional = usuario.papel is Papel.PROFISSIONAL
 
-        # A regra está no serviço; aqui é só cortesia: mandar de volta para a
-        # sala de espera é mais útil do que uma página de erro.
+        # A regra está no serviço; aqui é só cortesia: mandar de volta para o
+        # termo ou a sala de espera é mais útil do que uma página de erro.
+        if not _aceitou(sessao_atendimento, usuario):
+            return RedirectResponse(f"/sessao/{agendamento_id}", status_code=303)
         if not eh_profissional and sessao_atendimento.paciente_admitido_em is None:
             return RedirectResponse(f"/sessao/{agendamento_id}/lobby", status_code=303)
 

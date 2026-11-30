@@ -9,15 +9,15 @@
     <div class="flex gap-3">
       <span aria-hidden="true" class="text-xl">📝</span>
       <p class="text-sm text-slate-700">
-        Esta sessão terá <strong>transcrição automática</strong> do que for falado, para
-        auxiliar o profissional no acompanhamento do seu caso.
+        A <strong>transcrição automática</strong> do que for falado faz parte de toda
+        sessão no PsiConnect.
       </p>
     </div>
     <div class="flex gap-3">
       <span aria-hidden="true" class="text-xl">🔒</span>
       <p class="text-sm text-slate-700">
-        O texto é armazenado <strong>criptografado</strong> e fica acessível apenas a você
-        e ao profissional.
+        O texto é armazenado <strong>criptografado</strong> e é <strong>sigiloso</strong>:
+        fica acessível apenas a você e ao profissional desta sessão.
       </p>
     </div>
     <div class="flex gap-3">
@@ -28,11 +28,36 @@
       </p>
     </div>
     <div class="flex gap-3">
-      <span aria-hidden="true" class="text-xl">🗑️</span>
+      <span aria-hidden="true" class="text-xl">🤖</span>
       <p class="text-sm text-slate-700">
-        Você pode solicitar a exclusão da transcrição a qualquer momento.
+        A plataforma poderá usar as transcrições de forma <strong>anonimizada</strong>, sem
+        nada que identifique você, para desenvolver ferramentas de inteligência artificial.
       </p>
     </div>
+    <div class="flex gap-3">
+      <span aria-hidden="true" class="text-xl">🔁</span>
+      <p class="text-sm text-slate-700">
+        <strong>Se você mudar de profissional, o histórico não vai junto.</strong> Por
+        questões éticas, cada profissional tem a própria abordagem, e o novo atendimento
+        começa do zero.
+      </p>
+    </div>
+    <div class="flex gap-3">
+      <span aria-hidden="true" class="text-xl">🗑️</span>
+      <p class="text-sm text-slate-700">
+        Você pode solicitar a exclusão das suas transcrições a qualquer momento.
+      </p>
+    </div>
+
+    {% if termo %}
+    {# O texto que vai para o hash do aceite, na íntegra: é ele que o aceite prova. #}
+    <details class="text-sm text-slate-600">
+      <summary class="cursor-pointer text-teal-700">
+        Texto completo do termo (versão {{ termo.versao }})
+      </summary>
+      <div class="mt-3 whitespace-pre-line rounded-lg bg-slate-50 p-4 text-xs">{{ termo.conteudo_md }}</div>
+    </details>
+    {% endif %}
   </div>
 
   <form method="post" action="/sessao/{{ sessao.agendamento_id }}/consentir" class="mt-6">
@@ -60,7 +85,7 @@
   </form>
 
   <p class="mt-4 text-center text-xs text-slate-500">
-    Sem esse consentimento não é possível entrar na sessão.
+    A transcrição é obrigatória: sem o aceite não é possível entrar na sessão.
     <a href="/painel" class="text-teal-700 hover:underline">Voltar ao painel</a>
   </p>
 </section>
