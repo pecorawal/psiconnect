@@ -134,6 +134,12 @@ class AntecedenciaInsuficiente(ErroDominio):
     mensagem_padrao = "Este horário está muito próximo. Escolha um com mais antecedência."
 
 
+class CancelamentoNaoPermitido(ErroDominio):
+    codigo = "cancelamento_nao_permitido"
+    status_http = 409
+    mensagem_padrao = "Esta sessão não pode mais ser cancelada."
+
+
 # --- Pagamento -------------------------------------------------------------
 
 

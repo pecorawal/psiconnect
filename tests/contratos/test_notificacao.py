@@ -31,6 +31,8 @@ from app.providers.notificacao.smtp import (
 from app.providers.registry import _notificacao
 from app.services.notificacao_service import (
     TEMPLATE_AGENDAMENTO_CONFIRMADO,
+    TEMPLATE_CANCELAMENTO_PACIENTE,
+    TEMPLATE_CANCELAMENTO_PROFISSIONAL,
     TEMPLATE_LEMBRETE_1H,
     TEMPLATE_LEMBRETE_24H,
     TEMPLATE_LINK_SESSAO,
@@ -81,6 +83,27 @@ CONTEXTOS: dict[str, dict[str, Any]] = {
         "data": "03/12/2026",
         "hora": "14:00",
         "duracao_min": 50,
+    },
+    TEMPLATE_CANCELAMENTO_PACIENTE: {
+        "agendamento_id": "8f1c2a8e-0000-4000-8000-000000000001",
+        "profissional_nome": "Dra. Ana Souza",
+        "profissional_foto": None,
+        "paciente_nome": "João",
+        "data": "03/12/2026",
+        "hora": "14:00",
+        "duracao_min": 50,
+        "cancelado_pelo_paciente": True,
+        "credito_devolvido": True,
+    },
+    TEMPLATE_CANCELAMENTO_PROFISSIONAL: {
+        "agendamento_id": "8f1c2a8e-0000-4000-8000-000000000001",
+        "profissional_nome": "Dra. Ana Souza",
+        "profissional_foto": None,
+        "paciente_nome": "João",
+        "data": "03/12/2026",
+        "hora": "14:00",
+        "duracao_min": 50,
+        "a_tempo": True,
     },
     TEMPLATE_CONVITE: {
         "responsavel_nome": "Maria Lima",

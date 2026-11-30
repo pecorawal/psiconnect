@@ -51,6 +51,44 @@
   </section>
   {% endif %}
 
+  {% if cancelamentos %}
+  <h2 class="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">
+    Cancelamentos de pacientes
+  </h2>
+  <ul class="mt-4 space-y-2">
+    {% for c in cancelamentos %}
+    <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border
+               border-slate-200 bg-slate-50 px-5 py-3">
+      <span class="text-sm text-slate-700">
+        {{ c.inicio_utc | data_br }} às <strong>{{ c.inicio_utc | hora_br }}</strong> ·
+        {{ c.paciente_nome }} cancelou
+        {%- if c.a_tempo %} a tempo{% else %} com menos antecedência (sessão consumida){% endif %}.
+        <span class="block text-xs text-slate-500">
+          {% if c.reocupado %}
+            Outro paciente já reservou este horário.
+          {% elif c.travado %}
+            Horário travado: não recebe novos agendamentos.
+          {% else %}
+            Horário livre para outro paciente.
+          {% endif %}
+        </span>
+      </span>
+      {% if not c.reocupado %}
+      <form method="post"
+            action="/profissional/cancelamentos/{{ c.agendamento_id }}/{{ 'liberar' if c.travado else 'travar' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit"
+                class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium
+                       text-slate-700 hover:bg-slate-100">
+          {{ "Liberar o horário" if c.travado else "Travar este horário" }}
+        </button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
   {% if creditos %}
   <h2 class="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">
     Suas sessões contratadas
@@ -167,6 +205,12 @@
           </form>
           {% else %}
           <span class="text-xs text-slate-400">O link abre 20 min antes</span>
+          {% endif %}
+          {% if not eh_profissional and a.status.value == "CONFIRMADO" %}
+          <a href="{{ url_for('cancelar_agendamento', agendamento_id=a.id) }}"
+             class="text-xs text-slate-500 hover:text-rose-700 hover:underline">
+            Cancelar ou reagendar
+          </a>
           {% endif %}
         </div>
       </div>

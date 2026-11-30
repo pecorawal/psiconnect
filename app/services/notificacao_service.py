@@ -38,6 +38,8 @@ TEMPLATE_LINK_SESSAO = "link_sessao"
 TEMPLATE_LEMBRETE_24H = "lembrete_24h"
 TEMPLATE_LEMBRETE_1H = "lembrete_1h"
 TEMPLATE_AVALIACAO_PENDENTE = "avaliacao_pendente"
+TEMPLATE_CANCELAMENTO_PACIENTE = "cancelamento_paciente"
+TEMPLATE_CANCELAMENTO_PROFISSIONAL = "cancelamento_profissional"
 
 #: Lembretes (N2), do mais antecipado ao mais próximo, com a antecedência de
 #: cada um. O worker usa a ordem: um lembrete só sai enquanto o seguinte ainda
@@ -155,6 +157,34 @@ class NotificacaoService:
                 )
                 enviadas += 1 if criada else 0
         return enviadas
+
+    async def notificar_cancelamento(
+        self, agendamento: Agendamento, *, pelo_paciente: bool, credito_devolvido: bool
+    ) -> None:
+        """Confirma o cancelamento ao paciente e, se foi ele quem cancelou, avisa
+        o profissional de que o horário voltou para a agenda."""
+        paciente = agendamento.paciente.usuario
+        contexto = {
+            **self._contexto(agendamento, paciente.timezone),
+            "cancelado_pelo_paciente": pelo_paciente,
+            "credito_devolvido": credito_devolvido,
+        }
+        for canal in (CanalNotificacao.EMAIL, CanalNotificacao.WHATSAPP):
+            await self.enfileirar(
+                usuario=paciente,
+                canal=canal,
+                template=TEMPLATE_CANCELAMENTO_PACIENTE,
+                contexto=contexto,
+                chave_idempotencia=f"cancelado:{agendamento.id}:paciente:{canal.value}",
+            )
+        if pelo_paciente:
+            await self.enfileirar(
+                usuario=agendamento.profissional.usuario,
+                canal=CanalNotificacao.EMAIL,
+                template=TEMPLATE_CANCELAMENTO_PROFISSIONAL,
+                contexto={**self._contexto(agendamento, TZ_BR.key), "a_tempo": credito_devolvido},
+                chave_idempotencia=f"cancelado:{agendamento.id}:profissional:email",
+            )
 
     async def agendar_lembrete(self, agendamento: Agendamento, template: str) -> int:
         """Enfileira um lembrete para o paciente, para envio imediato.

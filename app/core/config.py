@@ -61,6 +61,7 @@ class Settings(BaseSettings):
     sugestao_max_semana: int = 2
     tolerancia_atraso_min: int = 15
     antecedencia_link_min: int = 20
+    antecedencia_cancelamento_gratuito_h: int = 2
     janela_pontualidade_min: int = 5
     ttl_reserva_pagamento_min: int = 15
     max_especialidades_profissional: int = 5

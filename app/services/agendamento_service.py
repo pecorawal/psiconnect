@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.erros import (
     AgendamentoNoPassado,
     AntecedenciaInsuficiente,
+    CancelamentoNaoPermitido,
     NaoEncontrado,
     SlotIndisponivel,
 )
@@ -41,12 +42,16 @@ from app.core.tempo import (
 from app.models import (
     STATUS_OCUPAM_AGENDA,
     Agendamento,
+    BloqueioAgenda,
     PerfilPaciente,
     PerfilProfissional,
+    Sessao,
     StatusAgendamento,
+    StatusSessao,
 )
 from app.models.perfil import ProfissionalEspecialidade
 from app.services.parametros_service import ParametrosService
+from app.services.regras.cancelamento import cancelamento_devolve_credito
 from app.services.regras.limites import (
     JanelaAgendada,
     valida_limite_horas_dia,
@@ -54,6 +59,13 @@ from app.services.regras.limites import (
 )
 
 log = get_logger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoCancelamento:
+    agendamento: Agendamento
+    #: A sessão voltou para o saldo do paciente (cancelou a tempo, ADR 0014).
+    credito_devolvido: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +115,13 @@ class AgendamentoService:
         # --- Locks, sempre nesta ordem: profissional, depois paciente -------
         await self._lock(f"prof_dia:{prof.usuario_id}:{dia.isoformat()}")
         await self._lock(f"pac_sem:{pedido.paciente.usuario_id}:{ano}-{semana}")
+
+        # --- Horário travado pelo profissional ------------------------------
+        # A tela já esconde o slot, mas a regra é do servidor: um POST montado
+        # à mão não pode marcar em cima de férias ou de um horário que o
+        # profissional travou depois de um cancelamento.
+        if await self._bloqueado(prof.usuario_id, pedido.inicio_utc, fim_utc):
+            raise SlotIndisponivel()
 
         # --- R1: horas por dia do profissional ------------------------------
         limite_horas = prof.limite_horas_dia or await self.parametros.limite_horas_dia()
@@ -170,30 +189,71 @@ class AgendamentoService:
         por_id: uuid.UUID,
         pelo_paciente: bool,
         motivo: str | None = None,
-    ) -> Agendamento:
+    ) -> ResultadoCancelamento:
+        """Cancela uma sessão confirmada que ainda não começou (ADR 0014).
+
+        O horário volta para a agenda do profissional na hora: o status
+        cancelado sai da constraint EXCLUDE e dos slots. Se o profissional
+        preferir não receber outro paciente ali, ele trava o horário pelo painel
+        (``CancelamentoService.travar``).
+
+        A sessão volta para o saldo do paciente se ele cancelou com a
+        antecedência mínima (``ParametroSistema``, 2h por padrão), ou se quem
+        cancelou foi o profissional. Com menos, o crédito fica consumido.
+        """
+        from app.services.credito_service import CreditoService
+        from app.services.notificacao_service import NotificacaoService
+
         agendamento = await self._buscar(agendamento_id)
+        agora = agora_utc()
+        if (
+            agendamento.status is not StatusAgendamento.CONFIRMADO
+            or agendamento.inicio_utc <= agora
+        ):
+            raise CancelamentoNaoPermitido()
+
+        antecedencia = timedelta(hours=await self.parametros.antecedencia_cancelamento_gratuito_h())
+        devolve = cancelamento_devolve_credito(
+            inicio_utc=agendamento.inicio_utc,
+            agora=agora,
+            antecedencia=antecedencia,
+            pelo_paciente=pelo_paciente,
+        )
+
         agendamento.status = (
             StatusAgendamento.CANCELADO_PACIENTE
             if pelo_paciente
             else StatusAgendamento.CANCELADO_PROFISSIONAL
         )
-        agendamento.cancelado_em = agora_utc()
+        agendamento.cancelado_em = agora
         agendamento.cancelado_por_id = por_id
         agendamento.motivo_cancelamento = motivo
+
+        # Sala já preparada (cancelamento em cima da hora): fecha também.
+        sessao_atendimento = await self.sessao.scalar(
+            select(Sessao).where(Sessao.agendamento_id == agendamento.id)
+        )
+        if sessao_atendimento is not None:
+            sessao_atendimento.status = StatusSessao.CANCELADA
         await self.sessao.flush()
 
-        # Devolve o crédito ao pacote. Sem isto, cancelar uma sessão de um
-        # pacote de 10 queimaria o crédito -- o paciente pagaria por uma sessão
-        # que não aconteceu.
-        #
-        # NOTA: devolve sempre, sem olhar antecedência. A política de
-        # cancelamento (quantas horas antes é gratuito) é questão aberta em
-        # docs/05-roadmap.md; até haver decisão, o benefício da dúvida fica com
-        # quem pagou.
-        from app.services.credito_service import CreditoService
+        # Carrega paciente e profissional (com o usuário) para a notificação,
+        # sem depender do que já estava na identity map.
+        await self.sessao.refresh(agendamento, ["paciente", "profissional"])
+        devolvido = (
+            devolve and await CreditoService(self.sessao).devolver(agendamento.id) is not None
+        )
+        await NotificacaoService(self.sessao).notificar_cancelamento(
+            agendamento, pelo_paciente=pelo_paciente, credito_devolvido=devolvido
+        )
 
-        await CreditoService(self.sessao).devolver(agendamento.id)
-        return agendamento
+        log.info(
+            "agendamento.cancelado",
+            agendamento_id=str(agendamento.id),
+            pelo_paciente=pelo_paciente,
+            credito_devolvido=devolvido,
+        )
+        return ResultadoCancelamento(agendamento=agendamento, credito_devolvido=devolvido)
 
     async def expirar_reservas_vencidas(self) -> int:
         """Libera slots cujo pagamento não veio a tempo. Roda no worker.
@@ -276,6 +336,18 @@ class AgendamentoService:
         if preco is None:
             raise NaoEncontrado("Este profissional não atende essa especialidade.")
         return int(preco)
+
+    async def _bloqueado(self, profissional_id: uuid.UUID, inicio: datetime, fim: datetime) -> bool:
+        bloqueio = await self.sessao.scalar(
+            select(BloqueioAgenda.id)
+            .where(
+                BloqueioAgenda.profissional_id == profissional_id,
+                BloqueioAgenda.inicio_utc < fim,
+                BloqueioAgenda.fim_utc > inicio,
+            )
+            .limit(1)
+        )
+        return bloqueio is not None
 
     async def _buscar(self, agendamento_id: uuid.UUID) -> Agendamento:
         agendamento = await self.sessao.get(Agendamento, agendamento_id)

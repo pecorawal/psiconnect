@@ -35,6 +35,7 @@ class ChaveParametro:
     SUGESTAO_MAX_SEMANA = "agenda.sugestao_max_semana"
     TOLERANCIA_ATRASO_MIN = "sessao.tolerancia_atraso_min"
     ANTECEDENCIA_LINK_MIN = "sessao.antecedencia_link_min"
+    ANTECEDENCIA_CANCELAMENTO_GRATUITO_H = "agendamento.antecedencia_cancelamento_gratuito_h"
     JANELA_PONTUALIDADE_MIN = "sessao.janela_pontualidade_min"
     TTL_RESERVA_PAGAMENTO_MIN = "agendamento.ttl_reserva_pagamento_min"
     MAX_ESPECIALIDADES = "profissional.max_especialidades"

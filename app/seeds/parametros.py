@@ -78,6 +78,13 @@ def definicoes(s: Settings) -> list[Definicao]:
             "Antecedência com que a sala é criada e o link enviado (R8).",
         ),
         Definicao(
+            ChaveParametro.ANTECEDENCIA_CANCELAMENTO_GRATUITO_H,
+            s.antecedencia_cancelamento_gratuito_h,
+            "int",
+            "Horas de antecedência para o paciente cancelar sem perder a sessão. "
+            "Com menos que isso, o crédito é consumido (ADR 0014).",
+        ),
+        Definicao(
             ChaveParametro.JANELA_PONTUALIDADE_MIN,
             s.janela_pontualidade_min,
             "int",

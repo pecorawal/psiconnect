@@ -22,6 +22,7 @@ from app.core.templating import responder
 from app.core.tempo import agora_utc, para_local, parse_hhmm
 from app.db.sessao import UnitOfWork
 from app.models import Conselho, MetodoPagamento
+from app.services.cancelamento_service import CancelamentoService
 from app.services.disponibilidade_service import DisponibilidadeService
 from app.services.financeiro_service import FinanceiroService
 from app.services.parametros_service import ParametrosService
@@ -265,5 +266,24 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         async with UnitOfWork(sessao):
             await DisponibilidadeService(sessao).remover(perfil.usuario_id, disponibilidade_id)
         return await ver_agenda(request, perfil, sessao)
+
+    # --- Cancelamentos de paciente (ADR 0014) --------------------------------
+
+    @router.post("/cancelamentos/{agendamento_id}/travar")
+    async def travar_horario(
+        perfil: ProfissionalAtual, sessao: DbSession, agendamento_id: uuid.UUID
+    ) -> Response:
+        """Não receber outro paciente no horário que o paciente cancelou."""
+        async with UnitOfWork(sessao):
+            await CancelamentoService(sessao).travar(perfil.usuario_id, agendamento_id)
+        return RedirectResponse("/painel", status_code=303)
+
+    @router.post("/cancelamentos/{agendamento_id}/liberar")
+    async def liberar_horario(
+        perfil: ProfissionalAtual, sessao: DbSession, agendamento_id: uuid.UUID
+    ) -> Response:
+        async with UnitOfWork(sessao):
+            await CancelamentoService(sessao).liberar(perfil.usuario_id, agendamento_id)
+        return RedirectResponse("/painel", status_code=303)
 
     return router

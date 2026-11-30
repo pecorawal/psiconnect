@@ -1,0 +1,23 @@
+{% set assunto %}Sessão de {{ data }} às {{ hora }} cancelada{% endset %}
+Olá, {{ paciente_nome }},
+
+{% if cancelado_pelo_paciente %}
+Seu cancelamento da sessão com {{ profissional_nome }} em {{ data }} às {{ hora }}
+foi registrado.
+{% else %}
+{{ profissional_nome }} precisou cancelar a sessão de {{ data }} às {{ hora }}.
+Pedimos desculpas pelo transtorno.
+{% endif %}
+
+{% if credito_devolvido %}
+A sessão voltou para o seu saldo. Para marcar outro horário, acesse:
+{{ base_url }}/painel
+{% else %}
+Como o cancelamento foi feito com menos antecedência do que a política
+permite, a sessão foi consumida.
+{% endif %}
+
+Equipe PsiConnect
+
+--
+Em crise ou risco imediato, ligue para o CVV (188, 24 horas) ou o SAMU (192).

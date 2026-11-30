@@ -116,7 +116,12 @@ async def csrf_valido(request: Request) -> bool:
     enviado = request.headers.get(HEADER_CSRF)
     if not enviado:
         # Formulário sem HTMX (ou com JS desabilitado) manda no corpo.
+        #
+        # ``body()`` antes de ``form()``: o corpo lido assim fica guardado e o
+        # ``BaseHTTPMiddleware`` o repassa à rota. Lido só pelo ``form()``, o
+        # stream era consumido aqui e a rota recebia o formulário vazio (422).
         try:
+            await request.body()
             formulario = await request.form()
         except Exception:
             return False

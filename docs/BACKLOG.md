@@ -9,16 +9,16 @@ aqui e atualize a fase correspondente no roadmap no mesmo commit.
 Legenda de prioridade: **P0** bloqueia produção ou é risco · **P1** próximo a
 fazer · **P2** depois · **⛔** bloqueado por algo externo.
 
-## Estado em 2026-11-27
+## Estado em 2026-11-29
 
-- `dev` e `main` sincronizados com o `origin`. PRs #1 a #4 (dev → main)
+- `dev` e `main` sincronizados com o `origin`. PRs #1 a #5 (dev → main)
   mergeados; o #4 levou S1 (alerta de risco), N1 (e-mail SMTP) e o
-  `make app-up`.
+  `make app-up`, o #5 os lembretes (N2). Política de cancelamento (N5) na `dev`.
 - Ambiente remontado num PC novo (Fedora, podman). Dependências agora fixadas
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
   ser pública; o seed cria o bucket fora de produção.
-- Suíte completa verde (390 testes) com Postgres e MinIO locais; `ruff` e
+- Suíte completa verde (419 testes) com Postgres e MinIO locais; `ruff` e
   `mypy --strict` limpos.
 - `make app-up` roda app + worker também no podman (`Containerfile`, serviços
   `app`/`worker` no profile `app` do compose); `make dev` segue para o dia a dia.
@@ -63,7 +63,9 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | ~~N2~~ | ~~Lembretes T-24h e T-1h no worker~~ ✅ | P1 | Feito em 2026-11-27 (`agenda.enviar_lembretes`): só ao paciente, decidido a cada ciclo com o estado atual da consulta |
 | N3 | ⛔ WhatsApp Cloud API — templates HSM aprovados pela Meta | P2 | Tem prazo de aprovação: pedir cedo |
 | N4 | Telas de pontos (avaliação/pontualidade) | P2 | |
-| N5 | Decisão de negócio nº 3: no-show/cancelamento consome crédito? | P1 | Bloqueia regra do worker e o estorno (B2) |
+| ~~N5~~ | ~~Decisão de negócio nº 3: no-show/cancelamento consome crédito?~~ ✅ | P1 | Decidida e implementada em 2026-11-29 ([ADR 0014](adr/0014-politica-de-cancelamento-e-falta.md)): cancelar com 2h devolve, falta consome, reagendamento e trava de horário |
+| N6 | Tela para o **profissional** cancelar uma sessão | P2 | O serviço já devolve o crédito e avisa o paciente; falta a interface |
+| N7 | Pôr a política de cancelamento (2h) no texto dos termos de uso | P2 | Exige nova versão dos termos e novo aceite |
 
 ## Fase 5 — transcrição e busca vetorial
 
