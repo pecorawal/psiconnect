@@ -225,6 +225,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── agendamento_service.py
 │   │   ├── auth_service.py
 │   │   ├── avaliacao_service.py
+│   │   ├── cancelamento_service.py
 │   │   ├── checkout_service.py
 │   │   ├── credito_service.py
 │   │   ├── disponibilidade_service.py
@@ -236,6 +237,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── protocolo_risco_service.py
 │   │   ├── regras
 │   │   │   ├── __init__.py
+│   │   │   ├── cancelamento.py
 │   │   │   ├── limites.py
 │   │   │   ├── precificacao.py
 │   │   │   └── slots.py
@@ -286,6 +288,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── email
 │   │   │   ├── agendamento_confirmado.txt
 │   │   │   ├── alerta_risco.txt
+│   │   │   ├── cancelamento_paciente.txt
+│   │   │   ├── cancelamento_profissional.txt
 │   │   │   ├── convite_responsavel.txt
 │   │   │   ├── lembrete_1h.txt
 │   │   │   ├── lembrete_24h.txt
@@ -293,6 +297,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── erros
 │   │   │   └── erro.html
 │   │   ├── paciente
+│   │   │   ├── cancelado.html
+│   │   │   ├── cancelar.html
 │   │   │   ├── checkout.html
 │   │   │   ├── horarios.html
 │   │   │   ├── pagamento_pix.html
@@ -373,7 +379,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── 0010-cadastro-de-menores.md
 │   │   ├── 0011-sse-no-lobby.md
 │   │   ├── 0012-pwa-sem-cache-de-dado-clinico.md
-│   │   └── 0013-email-texto-puro-sem-dado-clinico.md
+│   │   ├── 0013-email-texto-puro-sem-dado-clinico.md
+│   │   └── 0014-politica-de-cancelamento-e-falta.md
 │   ├── assets
 │   │   ├── mindmap.txt
 │   │   └── sistema-atendimento-agendamento.png
@@ -409,6 +416,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── __init__.py
 │   │   ├── test_agendamento.py
 │   │   ├── test_avaliacao.py
+│   │   ├── test_cancelamento.py
 │   │   ├── test_credito_service.py
 │   │   ├── test_financeiro_service.py
 │   │   ├── test_protocolo_risco.py
@@ -416,6 +424,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   └── test_worker.py
 │   ├── unit
 │   │   ├── __init__.py
+│   │   ├── test_cancelamento.py
 │   │   ├── test_dinheiro.py
 │   │   ├── test_permissoes.py
 │   │   ├── test_regras.py
@@ -425,6 +434,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── __init__.py
 │       ├── test_admin.py
 │       ├── test_auth.py
+│       ├── test_cancelamento.py
 │       ├── test_profissional.py
 │       ├── test_protocolo_risco.py
 │       ├── test_pwa.py
@@ -433,6 +443,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_templates.py
 └── tree.bak
 
-67 directories, 263 files
+67 directories, 273 files
 ```
 <!-- readme-tree end -->
