@@ -133,7 +133,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── 0003_constraints_exclude_e_citext.py
 │       ├── 0004_papeis_permissoes_e_cadastro_de_menores.py
 │       ├── 0005_foto_como_chave_de_objeto.py
-│       └── 0006_eventos_webhook.py
+│       ├── 0006_eventos_webhook.py
+│       └── 0007_consentimento_do_profissional_na_transcricao.py
 ├── alembic.ini
 ├── app
 │   ├── __init__.py
@@ -330,6 +331,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   │   └── informar.html
 │   │   └── sessao
 │   │       ├── disclaimer.html
+│   │       ├── disclaimer_profissional.html
 │   │       ├── lobby.html
 │   │       ├── sala.html
 │   │       └── sala_simulada.html
@@ -380,7 +382,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── 0011-sse-no-lobby.md
 │   │   ├── 0012-pwa-sem-cache-de-dado-clinico.md
 │   │   ├── 0013-email-texto-puro-sem-dado-clinico.md
-│   │   └── 0014-politica-de-cancelamento-e-falta.md
+│   │   ├── 0014-politica-de-cancelamento-e-falta.md
+│   │   └── 0015-consentimento-do-profissional-na-transcricao.md
 │   ├── assets
 │   │   ├── mindmap.txt
 │   │   └── sistema-atendimento-agendamento.png
@@ -420,6 +423,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── test_credito_service.py
 │   │   ├── test_financeiro_service.py
 │   │   ├── test_protocolo_risco.py
+│   │   ├── test_publicar_termos.py
 │   │   ├── test_responsavel.py
 │   │   └── test_worker.py
 │   ├── unit
@@ -440,9 +444,10 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── test_pwa.py
 │       ├── test_saude_e_home.py
 │       ├── test_sessao_lobby.py
-│       └── test_templates.py
+│       ├── test_templates.py
+│       └── test_transcricao_profissional.py
 └── tree.bak
 
-67 directories, 273 files
+67 directories, 278 files
 ```
 <!-- readme-tree end -->
