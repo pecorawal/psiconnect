@@ -133,22 +133,28 @@ class SessaoService:
         ip: str | None = None,
         user_agent: str | None = None,
     ) -> None:
-        """Sem o checkbox marcado, não há entrada.
+        """Aceite do termo de transcrição desta sessão (ADR 0015).
 
-        O aceite é gravado com o hash do texto exato exibido, ligado a esta
-        sessão específica — não é um consentimento global.
+        A transcrição é obrigatória: sem o aceite, nem paciente nem
+        profissional entram. Cada um aceita o próprio termo, gravado com o hash
+        do texto exato exibido e ligado a esta sessão específica.
         """
+        eh_profissional = usuario.id == sessao.agendamento.profissional_id
         if not aceitou:
             raise ConsentimentoNecessario()
 
-        await TermosService(self.db).registrar_aceite(
-            usuario,
-            (TipoTermo.CONSENT_TRANSCRICAO,),
-            ip=ip,
-            user_agent=user_agent,
-            sessao_id=sessao.id,
+        tipo = (
+            TipoTermo.CONSENT_TRANSCRICAO_PROFISSIONAL
+            if eh_profissional
+            else TipoTermo.CONSENT_TRANSCRICAO
         )
-        sessao.transcricao_consentida = True
+        await TermosService(self.db).registrar_aceite(
+            usuario, (tipo,), ip=ip, user_agent=user_agent, sessao_id=sessao.id
+        )
+        if eh_profissional:
+            sessao.transcricao_consentida_profissional = True
+        else:
+            sessao.transcricao_consentida_paciente = True
         await self.db.flush()
         await self._registrar_evento(sessao, TipoEventoSessao.DISCLAIMER_ACEITO, usuario.id)
 
@@ -161,6 +167,8 @@ class SessaoService:
             raise SessaoNaoDisponivel("A sala abre 20 minutos antes do horário.")
 
         if eh_profissional:
+            if not sessao.transcricao_consentida_profissional:
+                raise ConsentimentoNecessario()
             if sessao.profissional_entrou_em is None:
                 sessao.profissional_entrou_em = agora
                 await self._registrar_evento(sessao, TipoEventoSessao.ENTROU_SALA, usuario.id)
@@ -169,7 +177,7 @@ class SessaoService:
                 sessao.status = StatusSessao.EM_ANDAMENTO
                 sessao.iniciada_em = sessao.iniciada_em or agora
         else:
-            if not sessao.transcricao_consentida:
+            if not sessao.transcricao_consentida_paciente:
                 raise ConsentimentoNecessario()
             if sessao.paciente_entrou_em is None:
                 sessao.paciente_entrou_em = agora
@@ -228,6 +236,10 @@ class SessaoService:
         tinha efeito visível; com sala de verdade, é entrar sem ser chamado.
         """
         eh_dono = usuario.id == sessao.agendamento.profissional_id
+        # A sala é acessível pela URL direta: o aceite é checado aqui também,
+        # não só no lobby.
+        if eh_dono and not sessao.transcricao_consentida_profissional:
+            raise ConsentimentoNecessario()
         if not eh_dono and sessao.paciente_admitido_em is None:
             raise SessaoNaoDisponivel("Aguarde o profissional admitir você na sala.")
         return await self.video.emitir_token(

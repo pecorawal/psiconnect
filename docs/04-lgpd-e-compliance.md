@@ -73,8 +73,12 @@ exportação e responsabilidade mudam — exige nova ADR e revisão jurídica.
    OpenAI (EUA). Áudio de psicoterapia saindo do Brasil é o ponto mais sensível
    do projeto → recomendação técnica: **transcrever localmente**
    (`faster-whisper`), com API de terceiro apenas por opt-in explícito.
-3. **Consentimento do profissional** para a transcrição. O disclaimer atual
-   cobre só o paciente.
+3. ~~**Consentimento do profissional** para a transcrição.~~ Resolvido no
+   [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md):
+   transcrição obrigatória, com aceite por sessão de paciente e profissional;
+   o termo declara o uso anonimizado para IA e que o histórico não acompanha
+   a troca de profissional. **[JURÍDICO]** validade do aceite obrigatório para
+   dado de saúde e do uso para IA vão para o parecer (item 1).
 4. **[JURÍDICO] Menores de 18** — art. 14 exige consentimento de ao menos um
    dos pais ou responsável, e a taxonomia inclui "infantil" e "adolescente".
    **Recomendação: bloquear menores de 18 na Fase 1**, explicitamente, e

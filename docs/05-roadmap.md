@@ -156,9 +156,12 @@ vale vendorizar o SDK para uma grade de vídeo própria.
 
 ## Fase 5 — Transcrição e busca vetorial (~2 semanas)
 
-Consentimento específico por sessão, áudio → `TranscriptionProvider` → trechos →
+Aceite por sessão do paciente e do profissional, já obrigatório e coletado
+([ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md)); áudio →
+`TranscriptionProvider` → trechos →
 AES-GCM → embeddings → pgvector com índice HNSW; **o áudio nunca toca o disco**;
-busca semântica restrita ao dono; retenção e expurgo; "baixar" e "excluir minha
+busca semântica restrita ao dono; acesso por par paciente–profissional (quem
+troca de profissional não leva o histórico); conjunto anonimizado para IA; retenção e expurgo; "baixar" e "excluir minha
 transcrição" (art. 18).
 
 > Decidir **antes** desta fase: embedding local (1024 dimensões) ou OpenAI

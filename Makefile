@@ -12,7 +12,7 @@ COMPOSE ?= $(shell command -v podman >/dev/null 2>&1 && echo "podman compose" ||
 # Porta da aplicação. Sobrescreva com: make PORTA=8010 dev
 PORTA ?= 8000
 
-.PHONY: ajuda bootstrap venv deps requirements env infra-up infra-down app-up app-down app-logs migrate seed seed-demo \
+.PHONY: ajuda bootstrap venv deps requirements env infra-up infra-down app-up app-down app-logs migrate seed publicar-termos seed-demo \
         dev worker css css-watch lint fmt tipos test test-rapido ci limpar \
         nova-migration psql
 
@@ -80,6 +80,9 @@ nova-migration:  ## Gera uma migration. Uso: make nova-migration m="descricao"
 
 seed:  ## Popula taxonomias, planos, parâmetros e termos
 	$(PY) -m app.seeds
+
+publicar-termos:  ## Publica nova versão dos termos cujo texto mudou no código
+	$(PY) -m app.seeds --publicar-termos
 
 seed-demo:  ## Cria usuários e dados de demonstração
 	$(PY) -m app.seeds --demo

@@ -44,7 +44,7 @@ async def logar(
 async def cenario(
     sessao: AsyncSession,
 ) -> tuple[PerfilProfissional, PerfilPaciente, Agendamento, Sessao]:
-    """Sala pronta, consentimento dado — o paciente parado no lobby."""
+    """Sala pronta, os dois aceites dados — o paciente parado no lobby."""
     profissional = await f.criar_profissional(sessao)
     paciente = await f.criar_paciente(sessao)
     especialidade = await f.criar_especialidade(sessao)
@@ -56,7 +56,8 @@ async def cenario(
         sala_nome="psi-teste",
         sala_url="http://teste/sessao/simulada/psi-teste",
         status=StatusSessao.SALA_PRONTA,
-        transcricao_consentida=True,
+        transcricao_consentida_paciente=True,
+        transcricao_consentida_profissional=True,
     )
     sessao.add(atendimento)
     await sessao.flush()

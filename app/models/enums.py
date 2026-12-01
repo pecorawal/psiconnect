@@ -135,6 +135,8 @@ class TipoTermo(StrEnum):
     CONSENT_TRANSCRICAO = "CONSENT_TRANSCRICAO"
     #: Consentimento do responsável legal por menor de 18 (LGPD art. 14).
     CONSENT_RESPONSAVEL = "CONSENT_RESPONSAVEL"
+    #: Consentimento do profissional para transcrever a sessão (ADR 0015).
+    CONSENT_TRANSCRICAO_PROFISSIONAL = "CONSENT_TRANSCRICAO_PROFISSIONAL"
 
 
 class CanalNotificacao(StrEnum):

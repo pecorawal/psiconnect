@@ -9,11 +9,12 @@ aqui e atualize a fase correspondente no roadmap no mesmo commit.
 Legenda de prioridade: **P0** bloqueia produção ou é risco · **P1** próximo a
 fazer · **P2** depois · **⛔** bloqueado por algo externo.
 
-## Estado em 2026-11-29
+## Estado em 2026-11-30
 
-- `dev` e `main` sincronizados com o `origin`. PRs #1 a #5 (dev → main)
+- `dev` e `main` sincronizados com o `origin`. PRs #1 a #6 (dev → main)
   mergeados; o #4 levou S1 (alerta de risco), N1 (e-mail SMTP) e o
-  `make app-up`, o #5 os lembretes (N2). Política de cancelamento (N5) na `dev`.
+  `make app-up`, o #5 os lembretes (N2), o #6 a política de cancelamento (N5).
+  Consentimento do profissional na transcrição (S2) na `dev`.
 - Ambiente remontado num PC novo (Fedora, podman). Dependências agora fixadas
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
@@ -41,11 +42,11 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | # | Item | Prio | Origem |
 |---|---|---|---|
 | ~~S1~~ | ~~Alertar o profissional quando o paciente marca sintoma com `bandeira_risco`~~ ✅ | P0 | Feito em 2026-11-26 (`ProtocoloRiscoService`): e-mail sem dado clínico pela outbox + aviso no painel, só para profissional com vínculo |
-| S2 | Consentimento do **profissional** para a transcrição (disclaimer hoje cobre só o paciente) | P0 antes da Fase 5 | Pendência 3 |
+| ~~S2~~ | ~~Consentimento do **profissional** para a transcrição~~ ✅ | P0 antes da Fase 5 | Feito em 2026-11-30 ([ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md)): transcrição obrigatória, aceite por sessão dos dois, uso anonimizado para IA declarado |
 | S3 | E-mail do encarregado (DPO), canal do titular, RIPD, plano de incidente | P0 antes do 1º usuário | Pendência 6 |
 | S4 | Direitos do titular (art. 18) sobre `SolicitacaoTitular` | P1 (Fase 7) | Pendência 7 |
 | S5 | CSP restrita e rate limiting geral | P1 (Fase 7) | Roadmap |
-| S6 | ⛔ Parecer jurídico: base legal, transferência internacional (daily.co/OpenAI) | — | Pendências 1 e 2 |
+| S6 | ⛔ Parecer jurídico: base legal, transferência internacional (daily.co/OpenAI), aceite obrigatório da transcrição e uso anonimizado para IA | — | Pendências 1 e 2; [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md) |
 
 ## Fase 4 — vídeo, sala e PWA (em andamento)
 
@@ -76,6 +77,8 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | T3 | Transcrição local (`faster-whisper`) como padrão; API de terceiro só por opt-in | P1 | Recomendação técnica da pendência 2 |
 | T4 | Pipeline áudio → trechos → AES-GCM → embeddings → pgvector (HNSW) | P2 | O áudio nunca toca o disco |
 | T5 | "Baixar" e "excluir minha transcrição" | P2 | Art. 18 |
+| T6 | Acesso à transcrição só pelo par paciente–profissional da sessão (troca de profissional não leva histórico) | P1 com T4 | [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md) |
+| T7 | Anonimização das transcrições para o conjunto de IA (nomes, contatos, registros, datas, locais) | P1 antes de usar dado para IA | ADR 0015; LGPD art. 12 |
 
 ## Fase 2 — pagamentos (⛔ parado, ver roadmap)
 

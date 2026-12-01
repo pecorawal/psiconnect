@@ -65,7 +65,12 @@ class Sessao(UUIDPk, Timestamps, Base):
     chave_acesso_profissional_hash: Mapped[str | None] = mapped_column(String(64))
 
     #: Consentimento do paciente para a transcrição, dado no disclaimer.
-    transcricao_consentida: Mapped[bool] = mapped_column(
+    transcricao_consentida_paciente: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
+    #: Aceite do profissional, também por sessão e obrigatório para entrar
+    #: (ADR 0015).
+    transcricao_consentida_profissional: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
     )
 
@@ -78,6 +83,15 @@ class Sessao(UUIDPk, Timestamps, Base):
     )
 
     __table_args__ = (Index("ix_sessoes_status", "status"),)
+
+    @property
+    def transcricao_ativa(self) -> bool:
+        """Só transcreve com o aceite dos **dois** titulares da conversa.
+
+        Como os dois aceites são condição de entrada, numa sessão em andamento
+        isto é sempre verdadeiro; a checagem fica como defesa do pipeline.
+        """
+        return self.transcricao_consentida_paciente and self.transcricao_consentida_profissional
 
     def __repr__(self) -> str:
         return f"<Sessao {self.agendamento_id} {self.status}>"

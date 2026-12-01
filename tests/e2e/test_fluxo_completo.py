@@ -273,9 +273,22 @@ class TestFluxoCompleto:
             assert r.status_code == 200
             assert "Aguardando" in r.text or "espera" in r.text.lower()
 
-            # 14. O profissional entra e admite
+            # 14. O profissional também aceita o termo (ADR 0015), entra e admite
+            r = await psi.get(f"/sessao/{agendamento_id}/lobby")
+            assert r.status_code == 303
+            assert r.headers["location"] == f"/sessao/{agendamento_id}"  # volta ao termo
+
+            r = await psi.post(f"/sessao/{agendamento_id}/consentir", data={}, headers=headers)
+            assert r.status_code == 422
+
+            r = await psi.post(
+                f"/sessao/{agendamento_id}/consentir", data={"ciente": "1"}, headers=headers
+            )
+            assert r.status_code == 303
+
             r = await psi.get(f"/sessao/{agendamento_id}/lobby")
             assert r.status_code == 303  # profissional entra direto na sala
+            assert r.headers["location"] == f"/sessao/{agendamento_id}/sala"
 
             r = await psi.post(f"/sessao/{agendamento_id}/admitir", headers=headers)
             assert r.status_code == 303

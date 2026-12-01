@@ -17,7 +17,7 @@ from app.core.logging import get_logger
 from app.core.sse import CABECALHOS, KEEPALIVE, MEDIA_TYPE, formatar_evento
 from app.core.templating import responder
 from app.db.sessao import UnitOfWork
-from app.models import Papel, TipoTermo
+from app.models import Papel, Sessao, TipoTermo, Usuario
 from app.services.parametros_service import ParametrosService
 from app.services.sessao_service import SessaoService
 from app.services.termos_service import TermosService
@@ -37,6 +37,13 @@ DURACAO_MAXIMA_STREAM_S = 900.0
 RETRY_CLIENTE_MS = 3000
 
 
+def _aceitou(sessao_atendimento: Sessao, usuario: Usuario) -> bool:
+    """Se este participante já aceitou o termo de transcrição desta sessão."""
+    if usuario.id == sessao_atendimento.agendamento.profissional_id:
+        return sessao_atendimento.transcricao_consentida_profissional
+    return sessao_atendimento.transcricao_consentida_paciente
+
+
 def montar(templates: Jinja2Templates) -> APIRouter:
     def _servico(sessao: DbSession, settings: Config, providers: ProvidersAtuais) -> SessaoService:
         return SessaoService(sessao, ParametrosService(sessao, settings), providers.video)
@@ -50,22 +57,35 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         providers: ProvidersAtuais,
         agendamento_id: uuid.UUID,
     ) -> Response:
-        """Porta de entrada. O paciente vê o disclaimer; o profissional vai direto."""
+        """Porta de entrada: cada um vê e aceita o seu termo de transcrição.
+
+        O aceite é obrigatório para os dois (ADR 0015).
+        """
         servico = _servico(sessao, settings, providers)
         sessao_atendimento = await servico.buscar_por_agendamento(agendamento_id, usuario)
+        eh_profissional = usuario.id == sessao_atendimento.agendamento.profissional_id
 
-        if usuario.papel is Papel.PROFISSIONAL or sessao_atendimento.transcricao_consentida:
+        if _aceitou(sessao_atendimento, usuario):
             return RedirectResponse(f"/sessao/{agendamento_id}/lobby", status_code=303)
 
-        termos = await TermosService(sessao).vigentes(TipoTermo.CONSENT_TRANSCRICAO)
+        tipo = (
+            TipoTermo.CONSENT_TRANSCRICAO_PROFISSIONAL
+            if eh_profissional
+            else TipoTermo.CONSENT_TRANSCRICAO
+        )
+        termos = await TermosService(sessao).vigentes(tipo)
         return responder(
             request,
             templates,
-            template_completo="sessao/disclaimer.html",
+            template_completo=(
+                "sessao/disclaimer_profissional.html"
+                if eh_profissional
+                else "sessao/disclaimer.html"
+            ),
             contexto={
                 "titulo": "Antes de entrar",
                 "sessao": sessao_atendimento,
-                "termo": termos.get(TipoTermo.CONSENT_TRANSCRICAO),
+                "termo": termos.get(tipo),
             },
         )
 
@@ -104,6 +124,10 @@ def montar(templates: Jinja2Templates) -> APIRouter:
     ) -> Response:
         servico = _servico(sessao, settings, providers)
         sessao_atendimento = await servico.buscar_por_agendamento(agendamento_id, usuario)
+        # Cortesia, como na sala: sem o aceite, o serviço recusaria; mandar
+        # para o termo é mais útil do que uma página de erro.
+        if not _aceitou(sessao_atendimento, usuario):
+            return RedirectResponse(f"/sessao/{agendamento_id}", status_code=303)
 
         async with UnitOfWork(sessao):
             estado = await servico.entrar_no_lobby(sessao_atendimento, usuario)
@@ -257,8 +281,10 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         sessao_atendimento = await servico.buscar_por_agendamento(agendamento_id, usuario)
         eh_profissional = usuario.papel is Papel.PROFISSIONAL
 
-        # A regra está no serviço; aqui é só cortesia: mandar de volta para a
-        # sala de espera é mais útil do que uma página de erro.
+        # A regra está no serviço; aqui é só cortesia: mandar de volta para o
+        # termo ou a sala de espera é mais útil do que uma página de erro.
+        if not _aceitou(sessao_atendimento, usuario):
+            return RedirectResponse(f"/sessao/{agendamento_id}", status_code=303)
         if not eh_profissional and sessao_atendimento.paciente_admitido_em is None:
             return RedirectResponse(f"/sessao/{agendamento_id}/lobby", status_code=303)
 
