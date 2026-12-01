@@ -53,7 +53,7 @@
 
   {% if cancelamentos %}
   <h2 class="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">
-    Cancelamentos de pacientes
+    Sessões canceladas
   </h2>
   <ul class="mt-4 space-y-2">
     {% for c in cancelamentos %}
@@ -61,8 +61,12 @@
                border-slate-200 bg-slate-50 px-5 py-3">
       <span class="text-sm text-slate-700">
         {{ c.inicio_utc | data_br }} às <strong>{{ c.inicio_utc | hora_br }}</strong> ·
+        {% if c.pelo_paciente %}
         {{ c.paciente_nome }} cancelou
         {%- if c.a_tempo %} a tempo{% else %} com menos antecedência (sessão consumida){% endif %}.
+        {% else %}
+        Você cancelou a sessão com {{ c.paciente_nome }} (sessão devolvida a ele).
+        {% endif %}
         <span class="block text-xs text-slate-500">
           {% if c.reocupado %}
             Outro paciente já reservou este horário.
@@ -210,6 +214,11 @@
           <a href="{{ url_for('cancelar_agendamento', agendamento_id=a.id) }}"
              class="text-xs text-slate-500 hover:text-rose-700 hover:underline">
             Cancelar ou reagendar
+          </a>
+          {% elif eh_profissional and a.status.value == "CONFIRMADO" %}
+          <a href="{{ url_for('cancelar_atendimento', agendamento_id=a.id) }}"
+             class="text-xs text-slate-500 hover:text-rose-700 hover:underline">
+            Cancelar sessão
           </a>
           {% endif %}
         </div>

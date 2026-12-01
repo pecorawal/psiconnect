@@ -7,6 +7,9 @@ receber alguém diferente ali, ele **trava** o horário: vira um
 ``BloqueioAgenda`` com o mesmo intervalo, que some dos slots e que o
 ``reservar`` recusa.
 
+Quando é o profissional quem cancela (N6), ele pode travar o mesmo horário
+no ato, para ninguém marcar ali o tempo que ele acabou de dizer que não tem.
+
 Travar não reserva o horário para o paciente que cancelou. Bloqueado é
 bloqueado para todo mundo; se for para remarcar com o mesmo paciente, o
 profissional libera e ele marca.
@@ -37,6 +40,9 @@ log = get_logger(__name__)
 
 MOTIVO_TRAVA = "Travado após cancelamento do paciente"
 
+#: Cancelamentos cujo horário o profissional pode travar.
+CANCELADOS = (StatusAgendamento.CANCELADO_PACIENTE, StatusAgendamento.CANCELADO_PROFISSIONAL)
+
 
 class HorarioJaReservado(ErroDominio):
     codigo = "horario_ja_reservado"
@@ -55,6 +61,8 @@ class CancelamentoNaAgenda:
     travado: bool
     #: Outro paciente já ocupou o horário.
     reocupado: bool
+    #: Falso quando quem cancelou foi o próprio profissional (N6).
+    pelo_paciente: bool = True
 
 
 class CancelamentoService:
@@ -62,14 +70,14 @@ class CancelamentoService:
         self.sessao = sessao
 
     async def do_profissional(self, profissional_id: uuid.UUID) -> list[CancelamentoNaAgenda]:
-        """Cancelamentos de paciente em horários que ainda não passaram."""
+        """Cancelamentos em horários que ainda não passaram, do paciente ou dele."""
         cancelados = (
             (
                 await self.sessao.execute(
                     select(Agendamento)
                     .where(
                         Agendamento.profissional_id == profissional_id,
-                        Agendamento.status == StatusAgendamento.CANCELADO_PACIENTE,
+                        Agendamento.status.in_(CANCELADOS),
                         Agendamento.inicio_utc > agora_utc(),
                     )
                     .order_by(Agendamento.inicio_utc)
@@ -102,6 +110,7 @@ class CancelamentoService:
                     a_tempo=not consumido,
                     travado=await self._trava(a) is not None,
                     reocupado=await self._reocupado(a),
+                    pelo_paciente=a.status is StatusAgendamento.CANCELADO_PACIENTE,
                 )
             )
         return resultado
@@ -147,7 +156,7 @@ class CancelamentoService:
         if (
             agendamento is None
             or agendamento.profissional_id != profissional_id
-            or agendamento.status is not StatusAgendamento.CANCELADO_PACIENTE
+            or agendamento.status not in CANCELADOS
             or agendamento.inicio_utc <= agora_utc()
         ):
             raise NaoEncontrado("Cancelamento não encontrado.")

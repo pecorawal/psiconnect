@@ -1,4 +1,4 @@
-"""Cancelamento pela interface: paciente cancela e reagenda, profissional trava."""
+"""Cancelamento pela interface: paciente cancela e reagenda, profissional trava ou cancela."""
 
 from __future__ import annotations
 
@@ -6,11 +6,12 @@ from datetime import timedelta
 
 import pytest
 from fastapi import FastAPI
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.tempo import agora_utc
-from app.models import StatusAgendamento
+from app.models import BloqueioAgenda, Notificacao, StatusAgendamento
 from app.services.credito_service import CreditoService
 from tests import fabricas as f
 from tests.servicos.test_credito_service import _comprar_pacote
@@ -136,3 +137,102 @@ class TestProfissional:
                 f"/profissional/cancelamentos/{agendamento.id}/travar", headers=headers
             )
         assert r.status_code == 404
+
+
+class TestProfissionalCancela:
+    """N6: o profissional cancela pela interface; a sessão sempre volta ao paciente."""
+
+    async def test_painel_oferece_cancelar(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        prof, _, agendamento = await confirmada(sessao, faltam=timedelta(days=2))
+        async with cliente(app) as c:
+            await logar(c, app, sessao, settings, prof.usuario_id)
+            pagina = (await c.get("/painel")).text
+        assert f"/profissional/agendamentos/{agendamento.id}/cancelar" in pagina
+
+    async def test_cancela_devolve_avisa_e_bloqueia_o_horario(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        # Em cima da hora: para o paciente consumiria; cancelado pelo
+        # profissional, devolve do mesmo jeito.
+        prof, pac, agendamento = await confirmada(sessao, faltam=timedelta(minutes=60))
+        url = f"/profissional/agendamentos/{agendamento.id}/cancelar"
+        motivo = "Imprevisto pessoal"
+
+        async with cliente(app) as c:
+            headers = await logar(c, app, sessao, settings, prof.usuario_id)
+            assert "volta para o saldo do paciente" in (await c.get(url)).text
+            r = await c.post(url, data={"motivo": motivo, "bloquear": "1"}, headers=headers)
+            assert r.status_code == 303
+
+            pagina = (await c.get("/painel")).text
+            assert "Você cancelou a sessão com Marina" in pagina
+            assert "Liberar o horário" in pagina
+
+        await sessao.refresh(agendamento)
+        assert agendamento.status is StatusAgendamento.CANCELADO_PROFISSIONAL
+        assert agendamento.motivo_cancelamento == motivo
+        saldo = await CreditoService(sessao).saldo(pac.usuario_id)
+        assert sum(s.disponiveis for s in saldo) == 5
+
+        bloqueio = await sessao.scalar(
+            select(BloqueioAgenda).where(
+                BloqueioAgenda.profissional_id == prof.usuario_id,
+                BloqueioAgenda.inicio_utc == agendamento.inicio_utc,
+            )
+        )
+        assert bloqueio is not None
+
+        avisos = (
+            (
+                await sessao.execute(
+                    select(Notificacao).where(Notificacao.usuario_id == pac.usuario_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert any(n.template == "cancelamento_paciente" for n in avisos)
+        # Texto livre do profissional não vai para o paciente (ADR 0013).
+        assert all(motivo not in str(n.contexto) for n in avisos)
+
+    async def test_sem_bloquear_o_horario_fica_livre(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        prof, _, agendamento = await confirmada(sessao, faltam=timedelta(days=2))
+        async with cliente(app) as c:
+            headers = await logar(c, app, sessao, settings, prof.usuario_id)
+            r = await c.post(
+                f"/profissional/agendamentos/{agendamento.id}/cancelar", headers=headers
+            )
+            assert r.status_code == 303
+            assert "Horário livre para outro paciente" in (await c.get("/painel")).text
+
+        bloqueio = await sessao.scalar(
+            select(BloqueioAgenda).where(BloqueioAgenda.profissional_id == prof.usuario_id)
+        )
+        assert bloqueio is None
+
+    async def test_outro_profissional_recebe_404(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        _, _, agendamento = await confirmada(sessao, faltam=timedelta(days=2))
+        intruso = await f.criar_profissional(sessao)
+        url = f"/profissional/agendamentos/{agendamento.id}/cancelar"
+        async with cliente(app) as c:
+            headers = await logar(c, app, sessao, settings, intruso.usuario_id)
+            assert (await c.get(url)).status_code == 404
+            assert (await c.post(url, headers=headers)).status_code == 404
+        await sessao.refresh(agendamento)
+        assert agendamento.status is StatusAgendamento.CONFIRMADO
+
+    async def test_sessao_que_ja_comecou_nao_cancela(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        prof, _, agendamento = await confirmada(sessao, faltam=timedelta(minutes=-5))
+        url = f"/profissional/agendamentos/{agendamento.id}/cancelar"
+        async with cliente(app) as c:
+            headers = await logar(c, app, sessao, settings, prof.usuario_id)
+            assert "não pode mais ser cancelada" in (await c.get(url)).text
+            assert (await c.post(url, headers=headers)).status_code == 409
