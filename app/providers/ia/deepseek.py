@@ -12,6 +12,7 @@ Brasil, e transcrição de sessão é dado sensível de saúde.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -22,11 +23,34 @@ from app.core.config import Settings
 from app.core.erros import ErroDominio
 from app.core.logging import get_logger
 from app.providers.base import MensagemIA, RespostaIA
+from app.services.regras.custo_ia import PrecoModelo
 
 log = get_logger(__name__)
 
 TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 MODELO_PADRAO = "deepseek-flash"
+
+#: Tabela oficial (api-docs.deepseek.com/quick_start/pricing, consultada em
+#: 2026-12-02), preço de **pico** em dólar por milhão de tokens. Fora do pico
+#: é a metade. Mudou a tabela, muda aqui (e o teste que a fixa).
+PRECOS_PICO: dict[str, PrecoModelo] = {
+    "deepseek-flash": PrecoModelo(Decimal("0.3"), Decimal("0.006"), Decimal("1.2")),
+    "deepseek-v4-pro": PrecoModelo(Decimal("1.32"), Decimal("0.044"), Decimal("3.96")),
+}
+#: Nomes antigos ainda aceitos e cobrados pelo preço do Flash.
+APELIDOS = {
+    "deepseek-v4-flash": "deepseek-flash",
+    "deepseek-v4-flash-vision-exp": "deepseek-flash",
+}
+#: Pico: 01h–04h e 06h–10h UTC, de segunda a sexta. Os feriados chineses
+#: (fora do pico) não entram: nesses dias a estimativa sai maior que o real,
+#: o lado seguro para um orçamento curto.
+HORAS_PICO_UTC = frozenset({1, 2, 3, 6, 7, 8, 9})
+
+
+def eh_pico(quando: datetime) -> bool:
+    utc = quando.astimezone(UTC)
+    return utc.weekday() < 5 and utc.hour in HORAS_PICO_UTC
 
 
 class FalhaNaIA(ErroDominio):
@@ -115,3 +139,9 @@ class DeepSeekIAProvider:
                 except InvalidOperation:
                     return None
         return None
+
+    def preco(self, modelo: str, quando: datetime) -> PrecoModelo | None:
+        pico = PRECOS_PICO.get(APELIDOS.get(modelo, modelo))
+        if pico is None:
+            return None
+        return pico if eh_pico(quando) else pico.metade()

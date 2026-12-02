@@ -18,6 +18,7 @@ from decimal import Decimal
 from typing import Any, Protocol, runtime_checkable
 
 from app.models.enums import CanalNotificacao, MetodoPagamento, StatusPagamento
+from app.services.regras.custo_ia import PrecoModelo
 
 # ---------------------------------------------------------------------------
 # Pagamento
@@ -272,4 +273,11 @@ class IAProvider(Protocol):
 
     async def saldo_usd(self) -> Decimal | None:
         """Saldo de créditos na conta do provedor, se ele informar."""
+        ...
+
+    def preco(self, modelo: str, quando: datetime) -> PrecoModelo | None:
+        """Preço do modelo naquele instante, se o provider conhece a tabela.
+
+        ``None``: o ``IAService`` usa o preço de reserva dos parâmetros.
+        """
         ...

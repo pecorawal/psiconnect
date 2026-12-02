@@ -116,6 +116,7 @@ services:
     volumes:
       # :Z para o SELinux do Fedora deixar o container ler o arquivo.
       - ./observabilidade/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - ./observabilidade/alertas.yml:/etc/prometheus/alertas.yml:ro,Z
       - ./observabilidade/.metricas_token:/etc/prometheus/metricas_token:ro,Z
       - prometheusdata:/prometheus
     restart: unless-stopped

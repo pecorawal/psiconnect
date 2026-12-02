@@ -43,11 +43,11 @@ class IAService:
     async def tabela(self) -> TabelaIA:
         p = self.parametros
         return TabelaIA(
-            entrada_usd_1m=await p.decimal(ChaveParametro.IA_PRECO_ENTRADA_USD_1M, Decimal("0.28")),
+            entrada_usd_1m=await p.decimal(ChaveParametro.IA_PRECO_ENTRADA_USD_1M, Decimal("0.3")),
             entrada_cache_usd_1m=await p.decimal(
-                ChaveParametro.IA_PRECO_ENTRADA_CACHE_USD_1M, Decimal("0.028")
+                ChaveParametro.IA_PRECO_ENTRADA_CACHE_USD_1M, Decimal("0.006")
             ),
-            saida_usd_1m=await p.decimal(ChaveParametro.IA_PRECO_SAIDA_USD_1M, Decimal("0.42")),
+            saida_usd_1m=await p.decimal(ChaveParametro.IA_PRECO_SAIDA_USD_1M, Decimal("1.2")),
             orcamento_mensal_usd=await p.decimal(
                 ChaveParametro.IA_ORCAMENTO_MENSAL_USD, Decimal("2.0")
             ),
@@ -102,8 +102,10 @@ class IAService:
             raise
 
         duracao = time.perf_counter() - inicio
+        # O provider sabe o preço do modelo (e do horário); sem isso, a reserva.
+        preco = self.ia.preco(resposta.modelo, agora_utc()) or tabela.preco_padrao
         custo = custo_chamada(
-            tabela,
+            preco,
             tokens_entrada=resposta.tokens_entrada,
             tokens_entrada_cache=resposta.tokens_entrada_cache,
             tokens_saida=resposta.tokens_saida,
