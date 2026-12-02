@@ -134,7 +134,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── 0004_papeis_permissoes_e_cadastro_de_menores.py
 │       ├── 0005_foto_como_chave_de_objeto.py
 │       ├── 0006_eventos_webhook.py
-│       └── 0007_consentimento_do_profissional_na_transcricao.py
+│       ├── 0007_consentimento_do_profissional_na_transcricao.py
+│       └── 0008_uso_do_video_por_sessao.py
 ├── alembic.ini
 ├── app
 │   ├── __init__.py
@@ -241,10 +242,12 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   │   ├── cancelamento.py
 │   │   │   ├── limites.py
 │   │   │   ├── precificacao.py
-│   │   │   └── slots.py
+│   │   │   ├── slots.py
+│   │   │   └── uso_video.py
 │   │   ├── responsavel_service.py
 │   │   ├── sessao_service.py
 │   │   ├── termos_service.py
+│   │   ├── uso_video_service.py
 │   │   ├── usuarios_service.py
 │   │   └── webhook_service.py
 │   ├── static
@@ -271,7 +274,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   │   ├── papeis.html
 │   │   │   ├── parametros.html
 │   │   │   ├── profissionais.html
-│   │   │   └── usuarios.html
+│   │   │   ├── usuarios.html
+│   │   │   └── video.html
 │   │   ├── auth
 │   │   │   ├── cadastro_paciente.html
 │   │   │   ├── cadastro_profissional.html
@@ -356,7 +360,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── __init__.py
 │       ├── __main__.py
 │       ├── agenda.py
-│       └── outbox.py
+│       ├── outbox.py
+│       └── video.py
 ├── docker-compose.yml
 ├── docs
 │   ├── 00-visao-original.md
@@ -426,6 +431,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── test_protocolo_risco.py
 │   │   ├── test_publicar_termos.py
 │   │   ├── test_responsavel.py
+│   │   ├── test_uso_video.py
 │   │   └── test_worker.py
 │   ├── unit
 │   │   ├── __init__.py
@@ -435,13 +441,15 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── test_regras.py
 │   │   ├── test_sse.py
 │   │   ├── test_stream_lobby.py
-│   │   └── test_tempo.py
+│   │   ├── test_tempo.py
+│   │   └── test_uso_video.py
 │   └── web
 │       ├── __init__.py
 │       ├── test_admin.py
 │       ├── test_auth.py
 │       ├── test_cancelamento.py
 │       ├── test_dependencias.py
+│       ├── test_entrada.py
 │       ├── test_profissional.py
 │       ├── test_protocolo_risco.py
 │       ├── test_pwa.py
@@ -451,6 +459,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_transcricao_profissional.py
 └── tree.bak
 
-67 directories, 281 files
+67 directories, 289 files
 ```
 <!-- readme-tree end -->
