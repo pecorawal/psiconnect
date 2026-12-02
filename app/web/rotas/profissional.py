@@ -17,11 +17,12 @@ from app.core.deps import (
     UsuarioAtual,
 )
 from app.core.dinheiro import reais_para_centavos
-from app.core.erros import ErroDominio
+from app.core.erros import ErroDominio, NaoEncontrado
 from app.core.templating import responder
 from app.core.tempo import agora_utc, para_local, parse_hhmm
 from app.db.sessao import UnitOfWork
-from app.models import Conselho, MetodoPagamento
+from app.models import Agendamento, Conselho, MetodoPagamento, StatusAgendamento
+from app.services.agendamento_service import AgendamentoService
 from app.services.cancelamento_service import CancelamentoService
 from app.services.disponibilidade_service import DisponibilidadeService
 from app.services.financeiro_service import FinanceiroService
@@ -266,6 +267,62 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         async with UnitOfWork(sessao):
             await DisponibilidadeService(sessao).remover(perfil.usuario_id, disponibilidade_id)
         return await ver_agenda(request, perfil, sessao)
+
+    # --- Cancelamento pelo profissional (N6, ADR 0014) -----------------------
+
+    async def _meu_atendimento(
+        sessao: DbSession, perfil: ProfissionalAtual, agendamento_id: uuid.UUID
+    ) -> Agendamento:
+        agendamento = await sessao.get(Agendamento, agendamento_id)
+        if agendamento is None or agendamento.profissional_id != perfil.usuario_id:
+            raise NaoEncontrado("Agendamento não encontrado.")
+        return agendamento
+
+    @router.get("/agendamentos/{agendamento_id}/cancelar", name="cancelar_atendimento")
+    async def form_cancelar(
+        request: Request, perfil: ProfissionalAtual, sessao: DbSession, agendamento_id: uuid.UUID
+    ) -> Response:
+        agendamento = await _meu_atendimento(sessao, perfil, agendamento_id)
+        return responder(
+            request,
+            templates,
+            template_completo="profissional/cancelar.html",
+            contexto={
+                "titulo": "Cancelar sessão",
+                "agendamento": agendamento,
+                "cancelavel": (
+                    agendamento.status is StatusAgendamento.CONFIRMADO
+                    and agendamento.inicio_utc > agora_utc()
+                ),
+            },
+        )
+
+    @router.post("/agendamentos/{agendamento_id}/cancelar")
+    async def cancelar(
+        perfil: ProfissionalAtual,
+        sessao: DbSession,
+        settings: Config,
+        agendamento_id: uuid.UUID,
+        motivo: Annotated[str, Form(max_length=500)] = "",
+        bloquear: Annotated[str, Form()] = "",
+    ) -> Response:
+        """Cancelar sempre devolve a sessão ao paciente, que é avisado por e-mail.
+
+        O motivo fica registrado, mas **não** vai no e-mail: texto livre do
+        profissional pode conter dado clínico (ADR 0013).
+        """
+        await _meu_atendimento(sessao, perfil, agendamento_id)
+        servico = AgendamentoService(sessao, ParametrosService(sessao, settings))
+        async with UnitOfWork(sessao):
+            await servico.cancelar(
+                agendamento_id,
+                por_id=perfil.usuario_id,
+                pelo_paciente=False,
+                motivo=motivo.strip() or None,
+            )
+            if bloquear:
+                await CancelamentoService(sessao).travar(perfil.usuario_id, agendamento_id)
+        return RedirectResponse("/painel", status_code=303)
 
     # --- Cancelamentos de paciente (ADR 0014) --------------------------------
 

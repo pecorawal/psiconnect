@@ -9,17 +9,18 @@ aqui e atualize a fase correspondente no roadmap no mesmo commit.
 Legenda de prioridade: **P0** bloqueia produção ou é risco · **P1** próximo a
 fazer · **P2** depois · **⛔** bloqueado por algo externo.
 
-## Estado em 2026-11-30
+## Estado em 2026-12-01
 
-- `dev` e `main` sincronizados com o `origin`. PRs #1 a #6 (dev → main)
+- `dev` e `main` sincronizados com o `origin`. PRs #1 a #7 (dev → main)
   mergeados; o #4 levou S1 (alerta de risco), N1 (e-mail SMTP) e o
-  `make app-up`, o #5 os lembretes (N2), o #6 a política de cancelamento (N5).
-  Consentimento do profissional na transcrição (S2) na `dev`.
+  `make app-up`, o #5 os lembretes (N2), o #6 a política de cancelamento (N5),
+  o #7 a transcrição obrigatória com aceite dos dois (S2). Cancelamento pelo
+  profissional (N6) na `dev`.
 - Ambiente remontado num PC novo (Fedora, podman). Dependências agora fixadas
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
   ser pública; o seed cria o bucket fora de produção.
-- Suíte completa verde (419 testes) com Postgres e MinIO locais; `ruff` e
+- Suíte completa verde (434 testes) com Postgres e MinIO locais; `ruff` e
   `mypy --strict` limpos.
 - `make app-up` roda app + worker também no podman (`Containerfile`, serviços
   `app`/`worker` no profile `app` do compose); `make dev` segue para o dia a dia.
@@ -65,7 +66,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | N3 | ⛔ WhatsApp Cloud API — templates HSM aprovados pela Meta | P2 | Tem prazo de aprovação: pedir cedo |
 | N4 | Telas de pontos (avaliação/pontualidade) | P2 | |
 | ~~N5~~ | ~~Decisão de negócio nº 3: no-show/cancelamento consome crédito?~~ ✅ | P1 | Decidida e implementada em 2026-11-29 ([ADR 0014](adr/0014-politica-de-cancelamento-e-falta.md)): cancelar com 2h devolve, falta consome, reagendamento e trava de horário |
-| N6 | Tela para o **profissional** cancelar uma sessão | P2 | O serviço já devolve o crédito e avisa o paciente; falta a interface |
+| ~~N6~~ | ~~Tela para o **profissional** cancelar uma sessão~~ ✅ | P2 | Feito em 2026-12-01: cancela pelo painel, sessão volta ao paciente, bloqueio opcional do horário, motivo registrado sem ir no e-mail |
 | N7 | Pôr a política de cancelamento (2h) no texto dos termos de uso | P2 | Exige nova versão dos termos e novo aceite |
 
 ## Fase 5 — transcrição e busca vetorial

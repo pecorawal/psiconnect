@@ -22,7 +22,10 @@ Definida pelo dono do produto em 2026-11-29:
    As 2h são o parâmetro `agendamento.antecedencia_cancelamento_gratuito_h`
    (`ParametroSistema`), editável pelo admin. Exatamente 2h ainda vale como a
    tempo.
-3. **Cancelamento pelo profissional sempre devolve** a sessão.
+3. **Cancelamento pelo profissional sempre devolve** a sessão. Pela tela (N6)
+   ele pode bloquear o horário no mesmo ato; o motivo que escreve fica
+   registrado mas não vai no e-mail ao paciente (texto livre pode ter dado
+   clínico, ADR 0013).
 4. **Depois de cancelar a tempo, o paciente escolhe**: reagendar agora (abre a
    grade do mesmo profissional, na especialidade da sessão cancelada, onde está
    o crédito) ou deixar a sessão no saldo para marcar depois. O crédito volta

@@ -122,6 +122,8 @@ precisa entrar no planejamento, e as telas de pontos.
   horário volta livre e o profissional vê o cancelamento no painel, podendo
   travá-lo para não receber outro paciente; `reservar` passou a recusar
   horário bloqueado. E-mails de cancelamento ao paciente e ao profissional.
+  O profissional também cancela pelo painel (N6): a sessão volta ao paciente,
+  que é avisado, e o horário pode ser bloqueado no ato e liberado depois.
 
 ---
 
