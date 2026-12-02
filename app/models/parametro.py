@@ -51,6 +51,8 @@ class ChaveParametro:
     IA_ORCAMENTO_MENSAL_USD = "ia.orcamento_mensal_usd"
     ARMAZ_PRECO_GB_BANCO_USD = "armazenamento.preco_gb_mes_banco_usd"
     ARMAZ_PRECO_GB_OBJETOS_USD = "armazenamento.preco_gb_mes_objetos_usd"
+    INFRA_CUSTO_VPS_MENSAL_BRL = "infra.custo_vps_mensal_brl"
+    INFRA_DISCO_GB = "infra.disco_vps_gb"
 
 
 class ParametroSistema(Base):

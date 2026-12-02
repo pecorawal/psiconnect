@@ -69,6 +69,19 @@ class RelatorioCustos:
     tabelas_bytes: dict[str, int]
     objetos: UsoArmazenamento | None
     custo_usd: dict[str, Decimal] = field(default_factory=dict)
+    #: Capacidade do disco da VPS; 0 quando não informada.
+    disco_bytes: int = 0
+
+    @property
+    def ocupado_bytes(self) -> int:
+        """Banco + arquivos: o que cresce com o uso da plataforma."""
+        return self.banco_bytes + (self.objetos.bytes if self.objetos else 0)
+
+    @property
+    def disco_usado_pct(self) -> int | None:
+        if self.disco_bytes <= 0:
+            return None
+        return min(100, round(100 * self.ocupado_bytes / self.disco_bytes))
 
     @property
     def total_usd(self) -> Decimal:
@@ -122,7 +135,13 @@ class CustosService:
 
         preco_banco = await p.decimal(ChaveParametro.ARMAZ_PRECO_GB_BANCO_USD, Decimal("0.125"))
         preco_objetos = await p.decimal(ChaveParametro.ARMAZ_PRECO_GB_OBJETOS_USD, Decimal("0.023"))
+        cotacao = await p.decimal(ChaveParametro.COTACAO_USD_BRL, Decimal("5.5"))
+        vps_brl = await p.decimal(ChaveParametro.INFRA_CUSTO_VPS_MENSAL_BRL, Decimal(0))
         custo = {
+            # A VPS é custo fixo, cobrado em reais: entra convertido.
+            "infra": (vps_brl / cotacao if cotacao > 0 else Decimal(0)).quantize(
+                CENTAVO, ROUND_HALF_UP
+            ),
             "ia": resumo_ia.custo_usd.quantize(CENTAVO, ROUND_HALF_UP),
             "video": video.custo_usd,
             "banco": (Decimal(banco_bytes) / GB * preco_banco).quantize(CENTAVO, ROUND_HALF_UP),
@@ -133,13 +152,14 @@ class CustosService:
         return RelatorioCustos(
             ano=ano,
             mes=mes,
-            cotacao_usd_brl=await p.decimal(ChaveParametro.COTACAO_USD_BRL, Decimal("5.5")),
+            cotacao_usd_brl=cotacao,
             ia=resumo_ia,
             video=video,
             banco_bytes=banco_bytes,
             tabelas_bytes=tabelas,
             objetos=objetos,
             custo_usd=custo,
+            disco_bytes=await p.inteiro(ChaveParametro.INFRA_DISCO_GB, 0) * 1024**3,
         )
 
     async def _ia(self, inicio: object, fim: object, *, consultar_saldo: bool) -> ResumoIA:

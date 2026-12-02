@@ -41,28 +41,55 @@ class AvaliacaoService:
     def __init__(self, sessao: AsyncSession) -> None:
         self.sessao = sessao
 
+    async def pendentes_do_paciente(self, paciente_id: uuid.UUID) -> list[Agendamento]:
+        """Sessões realizadas ainda sem avaliação, da mais antiga para a mais nova."""
+        return list(
+            (
+                await self.sessao.execute(
+                    select(Agendamento)
+                    .outerjoin(Avaliacao, Avaliacao.agendamento_id == Agendamento.id)
+                    .where(
+                        Agendamento.paciente_id == paciente_id,
+                        Agendamento.status == StatusAgendamento.REALIZADO,
+                        Avaliacao.id.is_(None),
+                    )
+                    .order_by(Agendamento.inicio_utc)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
     async def pendente_do_paciente(self, paciente_id: uuid.UUID) -> Agendamento | None:
         """A sessão realizada mais antiga que ainda não foi avaliada."""
-        resultado: Agendamento | None = await self.sessao.scalar(
-            select(Agendamento)
-            .outerjoin(Avaliacao, Avaliacao.agendamento_id == Agendamento.id)
-            .where(
-                Agendamento.paciente_id == paciente_id,
-                Agendamento.status == StatusAgendamento.REALIZADO,
-                Avaliacao.id.is_(None),
+        pendentes = await self.pendentes_do_paciente(paciente_id)
+        return pendentes[0] if pendentes else None
+
+    async def ja_avaliada(self, agendamento_id: uuid.UUID) -> bool:
+        return (
+            await self.sessao.scalar(
+                select(Avaliacao.id).where(Avaliacao.agendamento_id == agendamento_id)
             )
-            .order_by(Agendamento.inicio_utc)
-            .limit(1)
-        )
-        return resultado
+        ) is not None
 
     async def exigir_avaliacoes_em_dia(self, paciente_id: uuid.UUID) -> None:
-        """Chamado antes de marcar nova sessão."""
-        pendente = await self.pendente_do_paciente(paciente_id)
-        if pendente is not None:
+        """Chamado antes de marcar nova sessão.
+
+        A mensagem diz **quantas** faltam: com duas pendentes, avaliar uma e
+        continuar bloqueado parecia defeito.
+        """
+        pendentes = await self.pendentes_do_paciente(paciente_id)
+        if pendentes:
+            quantas = len(pendentes)
+            texto = (
+                "Avalie sua última sessão antes de marcar uma nova. Leva menos de um minuto."
+                if quantas == 1
+                else f"Avalie as {quantas} sessões já realizadas antes de marcar uma nova. "
+                "Leva menos de um minuto cada."
+            )
             raise AvaliacaoPendente(
-                "Avalie sua última sessão antes de marcar uma nova. Leva menos de um minuto.",
-                detalhes={"agendamento_id": str(pendente.id)},
+                texto,
+                detalhes={"agendamento_id": str(pendentes[0].id), "pendentes": quantas},
             )
 
     async def responder(

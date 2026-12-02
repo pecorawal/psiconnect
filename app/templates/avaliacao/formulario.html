@@ -32,9 +32,20 @@
     {{ agendamento.profissional.nome_exibicao }}.
     Suas respostas ajudam a manter a qualidade da plataforma.
   </p>
+  {% if antes_de_marcar or pendentes > 1 %}
+  <p role="status" class="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+    {% if antes_de_marcar %}Antes de marcar uma nova sessão, avalie as que já aconteceram.{% endif %}
+    {% if pendentes > 1 %}
+      Faltam {{ pendentes }} avaliações; ao enviar esta, a próxima abre em seguida.
+    {% elif antes_de_marcar %}
+      É só esta: ao enviar, você volta para a marcação.
+    {% endif %}
+  </p>
+  {% endif %}
 
   <form method="post" action="/avaliacao/{{ agendamento.id }}" class="mt-8 space-y-5">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
 
     {{ escala("nota_plataforma", "1. Como foi usar a plataforma?",
               "Entrar na sala, o vídeo, o agendamento.",

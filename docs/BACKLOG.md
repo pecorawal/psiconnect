@@ -21,7 +21,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
   ser pública; o seed cria o bucket fora de produção.
-- Suíte completa verde (507 testes) com Postgres e MinIO locais; `ruff` e
+- Suíte completa verde (512 testes) com Postgres e MinIO locais; `ruff` e
   `mypy --strict` limpos.
 - `make app-up` roda app + worker também no podman (`Containerfile`, serviços
   `app`/`worker` no profile `app` do compose); `make dev` segue para o dia a dia.
@@ -37,6 +37,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | E2 | Rotacionar qualquer valor que tenha ido para o histórico do git antes do `852fe8c` | P1 | Eram só valores de dev/CI, mas continuam no histórico. O `make env` nunca sobrescreve: para gerar novos, apague a linha da chave no `.env` e rode de novo (a senha do Postgres exige recriar o volume) |
 | ~~E3~~ | ~~Ligar "Allow GitHub Actions to create and approve pull requests" em Settings → Actions → General~~ ✅ | P1 | Ligada em 2026-11-09 |
 | ~~E5~~ | ~~Testes de SSE flaky no CI (`TestStreamDeEventos`)~~ ✅ | P1 | Duas causas, ambas só nos testes. (1) Dependências síncronas rodavam numa thread do anyio presa a um laço de eventos já fechado: agora são todas `async` e `tests/web/test_dependencias.py` impede a volta. (2) Pela pilha ASGI inteira, com cobertura, a primeira consulta da requisição de stream não chegava ao Postgres (causa exata não isolada; a `main` passava, era cumulativo). A lógica do stream saiu para `transmitir_estado` e é testada direto em `tests/unit/test_stream_lobby.py`; pelo HTTP ficaram só 401 e 404 |
+| E7 | Postgres local reinicia no meio da suíte completa: um processo morre com sinal 13 (Broken pipe) e o servidor derruba todas as conexões | P2 | Duas vezes em 2026-12-02 (19:02 e 19:48 UTC), sempre com a máquina em pouca memória (swap de 4 GB em uso); o teste afetado passa sozinho e o CI passa. Investigar com `log_connections` e `jit=off` |
 | ~~E4~~ | ~~Atualizar o bloco `readme-tree` (falta `scripts/gerar_env.py`)~~ ✅ | P2 | O workflow regenera sozinho no próximo push em `main` |
 
 ## Segurança e compliance
@@ -48,7 +49,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | S3 | E-mail do encarregado (DPO), canal do titular, RIPD, plano de incidente | P0 antes do 1º usuário | Pendência 6 |
 | S4 | Direitos do titular (art. 18) sobre `SolicitacaoTitular` | P1 (Fase 7) | Pendência 7 |
 | S5 | CSP restrita e rate limiting geral | P1 (Fase 7) | Roadmap |
-| S6 | ⛔ Parecer jurídico: base legal, transferência internacional (daily.co/OpenAI), aceite obrigatório da transcrição e uso anonimizado para IA | — | Pendências 1 e 2; [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md) |
+| S6 | ⛔ Parecer jurídico: base legal, transferência internacional (daily.co, OpenAI, DeepSeek), aceite obrigatório da transcrição, uso anonimizado para IA e prontuário eletrônico com rascunho por IA (retenção de 5 anos, responsabilidade técnica) | — | Pendências 1 e 2; [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md), [ADR 0018](adr/0018-prontuario-eletronico.md) |
 
 ## Fase 4 — vídeo, sala e PWA (em andamento)
 
@@ -75,12 +76,29 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | # | Item | Prio | Observação |
 |---|---|---|---|
 | ~~T1~~ | ~~**Decidir antes de começar:** embedding local (1024) ou OpenAI (1536)~~ ✅ | P1 | OpenAI, 1536 ([ADR 0017](adr/0017-embeddings-openai-1536.md)) |
-| T2 | Decisão de negócio nº 5: a plataforma vira prontuário eletrônico? | P1 | Antes da Fase 5 |
+| ~~T2~~ | ~~Decisão de negócio nº 5: a plataforma vira prontuário eletrônico?~~ ✅ | P1 | **Sim**, a partir da transcrição ([ADR 0018](adr/0018-prontuario-eletronico.md)); itens P1–P6 abaixo |
 | T3 | Transcrição local (`faster-whisper`) como padrão; API de terceiro só por opt-in | P1 | Recomendação técnica da pendência 2 |
 | T4 | Pipeline áudio → trechos → AES-GCM → embeddings → pgvector (HNSW) | P2 | O áudio nunca toca o disco |
 | T5 | "Baixar" e "excluir minha transcrição" | P2 | Art. 18 |
 | T6 | Acesso à transcrição só pelo par paciente–profissional da sessão (troca de profissional não leva histórico) | P1 com T4 | [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md) |
 | T7 | Anonimização das transcrições para o conjunto de IA (nomes, contatos, registros, datas, locais) | P1 antes de usar dado para IA | ADR 0015; LGPD art. 12 |
+
+## Prontuário eletrônico (ADR 0018)
+
+Depende da transcrição (T4). Fluxo: transcrição → pré-análise por IA →
+rascunho na lista do psicólogo → ele complementa e confirma com o próprio login
+→ só então o valor da sessão é liberado para repasse.
+
+| # | Item | Prio | Observação |
+|---|---|---|---|
+| P1 | Modelo `Prontuario` por sessão (rascunho da IA separado do texto confirmado; cifrado; acesso só do profissional da sessão) | P1 com T4 | Confirmado guarda quem, quando e hash da versão |
+| P2 | Pré-análise da sessão pela IA (`IAService`, finalidade `pre_analise_sessao`): DeepSeek na fase de testes, só sessão sintética até S6 | P1 com T4 | Custo por sessão já é contabilizado (ADR 0016) |
+| P3 | Lista de rascunhos do psicólogo, por paciente: avaliar durante a sessão, logo ao encerrar ou depois | P1 | Contador no painel; pendências antigas em destaque |
+| P4 | Complementar e confirmar com reautenticação; **repasse da sessão só com prontuário confirmado** | P1 | Extrato: "aguardando prontuário" x "liberada" |
+| P5 | Exportar o prontuário (PDF) | P2 | Res. CFP 001/2009: guarda mínima de 5 anos |
+| P6 | Modelo próprio de IA focado em psicologia/terapias, como novo `IAProvider` | P3 | Em desenvolvimento fora deste repositório; treina só com o conjunto anonimizado (T7) |
+| P7 | Nova versão dos termos (transcrição, uso) explicando pré-análise por IA e prontuário; novo aceite | P1 antes de P2 com dado real | Hoje os termos dizem que a transcrição não é prontuário |
+| P8 | Prontuário manual para sessão sem transcrição (falha técnica), para o profissional não ficar sem receber | P2 | |
 
 ## Observabilidade e custos
 
@@ -89,9 +107,9 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | ~~O1~~ | ~~Métrica em toda rota, Prometheus + Grafana em containers, dashboard de performance~~ ✅ | P1 | [ADR 0016](adr/0016-observabilidade-e-custos.md); `make observabilidade-up` |
 | ~~O2~~ | ~~Custos do mês: IA (por sessão), vídeo, banco e arquivos, com tela no admin~~ ✅ | P1 | `/admin/financeiro/custos` e painel "Custos" no Grafana |
 | ~~O3~~ | ~~IA de teste com os créditos do DeepSeek, orçamento mensal e saldo da conta~~ ✅ | P1 | `make ia-testar`; só dado sintético |
-| O4 | ~~Preços de IA conferidos com a tabela do DeepSeek~~ ✅ (por modelo e horário de pico, no provider); **falta** o preço de armazenamento, que depende de onde vai a hospedagem | P1 | Banco e arquivos seguem com estimativa em Parâmetros |
+| ~~O4~~ | ~~Conferir os preços de IA e de armazenamento~~ ✅ | P1 | IA pela tabela do DeepSeek (modelo e pico); hospedagem na VPS própria: disco no custo fixo `infra.custo_vps_mensal_brl` e ocupação contra `infra.disco_vps_gb` (**preencher os dois em Parâmetros**) |
 | ~~O5~~ | ~~Alertas (app fora, worker parado, 5xx, latência, orçamento de IA em 80%, saldo de IA baixo, franquia de vídeo)~~ ✅ | P2 | `observabilidade/alertas.yml`, painel "Alertas ativos" no Grafana |
-| O6 | Canal de notificação dos alertas (e-mail, Telegram, WhatsApp...) | P2 | Hoje os alertas só aparecem no Grafana e em `127.0.0.1:9095/alerts` |
+| O6 | Canal de notificação dos alertas (e-mail, Telegram, WhatsApp...) | P3 | **Adiado** por decisão (2026-12-02): por enquanto, só no Grafana |
 
 ## Fase 2 — pagamentos (⛔ parado, ver roadmap)
 

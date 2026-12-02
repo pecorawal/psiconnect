@@ -33,6 +33,7 @@
 | [0015](adr/0015-consentimento-do-profissional-na-transcricao.md) | Transcrição obrigatória: aceite de paciente e profissional, uso anonimizado para IA, histórico não muda de profissional |
 | [0016](adr/0016-observabilidade-e-custos.md) | Métricas em toda rota (Prometheus/Grafana), custos contabilizados e IA de teste com orçamento |
 | [0017](adr/0017-embeddings-openai-1536.md) | Embeddings da OpenAI, 1536 dimensões (T1) |
+| [0018](adr/0018-prontuario-eletronico.md) | Prontuário eletrônico a partir da transcrição: rascunho por IA, confirmação do psicólogo libera o repasse (T2) |
 
 ## Assets
 

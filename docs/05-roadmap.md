@@ -170,6 +170,11 @@ busca semântica restrita ao dono; acesso por par paciente–profissional (quem
 troca de profissional não leva o histórico); conjunto anonimizado para IA; retenção e expurgo; "baixar" e "excluir minha
 transcrição" (art. 18).
 
+> **Decidido (T2):** a plataforma vira prontuário eletrônico a partir da
+> transcrição: pré-análise por IA gera um rascunho, o psicólogo complementa e
+> confirma com o próprio login, e só então o valor da sessão é liberado
+> ([ADR 0018](adr/0018-prontuario-eletronico.md); itens P1–P8 do backlog).
+>
 > **Decidido (T1):** embeddings da OpenAI, 1536 dimensões
 > ([ADR 0017](adr/0017-embeddings-openai-1536.md)). Toda chamada de IA passa
 > pelo `IAService`, que mede tokens e custo por sessão e respeita o orçamento
@@ -229,4 +234,4 @@ Nenhuma bloqueia a Fase 1, mas todas precisam de resposta até a fase indicada:
 | 2 | Créditos são atrelados ao profissional — se ele sair, o que acontece com os restantes? | 2 |
 | ~~3~~ | ~~Política de no-show e cancelamento~~ **Resolvido:** falta consome; cancelar com 2h ou mais devolve a sessão (ADR 0014) | — |
 | 4 | A plataforma emite NFS-e da consulta (do profissional) ou só da comissão? | 6 |
-| 5 | A plataforma vira prontuário eletrônico? | antes da 5 |
+| ~~5~~ | ~~A plataforma vira prontuário eletrônico?~~ **Resolvido:** sim, a partir da transcrição; rascunho por IA, confirmação do psicólogo libera o repasse (ADR 0018) | — |
