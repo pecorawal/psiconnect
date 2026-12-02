@@ -14,7 +14,9 @@ import secrets
 from datetime import datetime
 
 from app.core.config import Settings
+from app.core.tempo import agora_utc
 from app.providers.base import Participante, Sala
+from app.services.regras.uso_video import minutos_cobrados
 
 
 class FakeVideoProvider:
@@ -25,6 +27,10 @@ class FakeVideoProvider:
         self._salas: dict[str, Sala] = {}
         #: Quem já foi admitido pelo profissional, por sala.
         self._admitidos: dict[str, set[str]] = {}
+        #: Primeira entrada de cada participante (o token emitido marca a
+        #: entrada) e o uso consolidado quando a sala é encerrada.
+        self._entradas: dict[str, dict[str, datetime]] = {}
+        self._uso: dict[str, int] = {}
 
     async def criar_sala(self, nome: str, expira_em: datetime, *, privada: bool = True) -> Sala:
         sala = Sala(
@@ -40,6 +46,7 @@ class FakeVideoProvider:
         return sala
 
     async def emitir_token(self, sala: str, participante: Participante, expira_em: datetime) -> str:
+        self._entradas.setdefault(sala, {}).setdefault(participante.id, agora_utc())
         # Formato opaco, como o real: nada de informação útil embutida.
         return f"faketoken.{sala}.{participante.id}.{secrets.token_urlsafe(16)}"
 
@@ -50,8 +57,21 @@ class FakeVideoProvider:
         return participante_id in self._admitidos.get(sala, set())
 
     async def encerrar_sala(self, nome: str) -> None:
+        entradas = self._entradas.pop(nome, {})
+        if entradas:
+            fim = agora_utc()
+            self._uso[nome] = sum(minutos_cobrados(e, fim) or 0 for e in entradas.values())
         self._salas.pop(nome, None)
         self._admitidos.pop(nome, None)
+
+    async def participante_minutos(self, sala: str) -> int | None:
+        """Como o real: só há número depois que alguém usou a sala e ela fechou.
+
+        O fake vive na memória do processo; o worker, outro processo, recebe
+        ``None`` e a sessão fica com a estimativa — o mesmo caminho de quando o
+        provedor real não tem o dado.
+        """
+        return self._uso.get(sala)
 
     def url_de_entrada(self, sala_url: str, token: str) -> str:
         separador = "&" if "?" in sala_url else "?"

@@ -279,3 +279,37 @@ class TestCoberturaDaPolitica:
         sem_rota = set(MODULOS_SISTEMA) - mapeados
         # Estes ainda não têm tela; quando ganharem, o mapa precisa ser atualizado.
         assert sem_rota == set(), f"módulos sem rota mapeada: {sorted(sem_rota)}"
+
+
+class TestCustoDoVideo:
+    async def test_financeiro_ve_o_relatorio(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        papel = await criar_papel(sessao, "Financeiro", {"financeiro": {"read"}})
+        admin = await criar_admin(sessao, papel)
+        async with cliente(app) as c:
+            await logar(c, app, sessao, settings, admin.id)
+            r = await c.get("/admin/financeiro/video?mes=2026-01")
+        assert r.status_code == 200
+        assert "Participante-minutos" in r.text
+        assert 'value="2026-01"' in r.text
+
+    async def test_mes_invalido_cai_no_mes_corrente(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        papel = await criar_papel(sessao, "Financeiro", {"financeiro": {"read"}})
+        admin = await criar_admin(sessao, papel)
+        async with cliente(app) as c:
+            await logar(c, app, sessao, settings, admin.id)
+            r = await c.get("/admin/financeiro/video?mes=2026-13")
+        assert r.status_code == 200
+
+    async def test_sem_permissao_de_financeiro_nao_ve(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        papel = await criar_papel(sessao, "SoUsuarios", {"usuarios": {"read"}})
+        admin = await criar_admin(sessao, papel)
+        async with cliente(app) as c:
+            await logar(c, app, sessao, settings, admin.id)
+            r = await c.get("/admin/financeiro/video")
+        assert r.status_code == 403

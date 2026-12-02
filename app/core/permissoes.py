@@ -36,7 +36,7 @@ PREFIXO_PARA_MODULO: tuple[tuple[str, str], ...] = (
     ("/admin/profissionais", "profissionais"),
     ("/admin/pacientes", "pacientes"),
     ("/admin/agendamentos", "agendamentos"),
-    ("/admin/financeiro", "financeiro"),
+    ("/admin/financeiro", "financeiro"),  # inclui /admin/financeiro/video (V2)
     ("/admin/taxonomias", "taxonomias"),
     ("/admin/parametros", "configuracoes"),
     ("/admin/termos", "termos"),

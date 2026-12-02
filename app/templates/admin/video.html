@@ -1,0 +1,100 @@
+{% extends "admin/base_admin.html" %}
+{% block titulo %}Custo do vídeo{% endblock %}
+
+{% macro usd(valor) %}US$ {{ "%.2f"|format(valor) | replace(".", ",") }}{% endmacro %}
+
+{% block admin_conteudo %}
+{% set c = relatorio.custo %}
+{% set t = relatorio.tabela %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Custo do vídeo</h1>
+    <p class="mt-2 max-w-2xl text-sm text-slate-600">
+      O provedor cobra por participante-minuto: uma sessão de 50 min com duas pessoas
+      consome 100. Estes números dizem quando vale trocar o provedor por um servidor
+      próprio.
+    </p>
+  </div>
+  <form method="get" class="flex items-center gap-2">
+    <label for="mes" class="text-sm text-slate-600">Mês</label>
+    <input id="mes" type="month" name="mes" value="{{ mes_valor }}"
+           class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+    <button type="submit"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50">
+      Ver
+    </button>
+  </form>
+</div>
+
+<dl class="mt-6 grid gap-3 sm:grid-cols-4">
+  <div class="rounded-2xl border border-slate-200 bg-white p-4">
+    <dt class="text-xs text-slate-500">Sessões encerradas</dt>
+    <dd class="mt-1 text-2xl font-semibold text-slate-900">{{ c.sessoes }}</dd>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4">
+    <dt class="text-xs text-slate-500">Participante-minutos</dt>
+    <dd class="mt-1 text-2xl font-semibold text-slate-900">{{ "{:,}".format(c.participante_minutos).replace(",", ".") }}</dd>
+    <dd class="text-xs text-slate-500">média de {{ c.minutos_por_sessao }} por sessão</dd>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4">
+    <dt class="text-xs text-slate-500">Franquia do mês usada</dt>
+    <dd class="mt-1 text-2xl font-semibold {% if c.franquia_usada_pct >= 80 %}text-amber-700{% else %}text-slate-900{% endif %}">
+      {{ c.franquia_usada_pct }}%
+    </dd>
+    <dd class="text-xs text-slate-500">de {{ "{:,}".format(c.franquia_min).replace(",", ".") }} min</dd>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4">
+    <dt class="text-xs text-slate-500">Custo estimado</dt>
+    <dd class="mt-1 text-2xl font-semibold text-slate-900">{{ ((c.custo_brl * 100) | int) | brl }}</dd>
+    <dd class="text-xs text-slate-500">{{ usd(c.custo_usd) }} · {{ ((c.custo_medio_sessao_brl * 100) | int) | brl }} por sessão</dd>
+  </div>
+</dl>
+
+<p class="mt-3 text-xs text-slate-500">
+  Excedente de {{ "{:,}".format(c.excedente_min).replace(",", ".") }} min a
+  {{ "%.3f"|format(t.preco_participante_minuto_usd) | replace(".", ",") }} US$/min, dólar a
+  R$ {{ "%.2f"|format(t.cotacao_usd_brl) | replace(".", ",") }}. Preço, franquia e cotação
+  se ajustam em <a href="/admin/parametros" class="text-teal-700 underline">Parâmetros</a>.
+  {% if c.sessoes %}
+  {{ c.medidos_pelo_provedor }} de {{ c.sessoes }} sessões com minutos medidos pelo provedor;
+  as demais usam a estimativa feita no encerramento.
+  {% endif %}
+</p>
+
+<div class="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+  {% if relatorio.sessoes %}
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-slate-200 text-xs text-slate-500">
+      <tr>
+        <th scope="col" class="px-4 py-2 font-medium">Encerrada em</th>
+        <th scope="col" class="px-4 py-2 font-medium text-right">Duração</th>
+        <th scope="col" class="px-4 py-2 font-medium text-right">Profissional</th>
+        <th scope="col" class="px-4 py-2 font-medium text-right">Paciente</th>
+        <th scope="col" class="px-4 py-2 font-medium text-right">Participante-min</th>
+        <th scope="col" class="px-4 py-2 font-medium">Fonte</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for linha in relatorio.sessoes %}
+      <tr>
+        <td class="px-4 py-2 whitespace-nowrap">{{ linha.encerrada_em | data_hora_br }}</td>
+        <td class="px-4 py-2 text-right">{{ linha.duracao_min if linha.duracao_min is not none else "—" }} min</td>
+        <td class="px-4 py-2 text-right">{{ linha.uso.minutos_profissional if linha.uso.minutos_profissional is not none else "—" }}</td>
+        <td class="px-4 py-2 text-right">{{ linha.uso.minutos_paciente if linha.uso.minutos_paciente is not none else "—" }}</td>
+        <td class="px-4 py-2 text-right font-medium">{{ linha.uso.participante_minutos }}</td>
+        <td class="px-4 py-2 text-xs">
+          {% if linha.uso.medido_pelo_provedor %}
+          <span class="rounded-full bg-teal-50 px-2 py-0.5 text-teal-800">provedor</span>
+          {% else %}
+          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">estimativa</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="px-4 py-8 text-center text-sm text-slate-500">Nenhuma sessão encerrada neste mês.</p>
+  {% endif %}
+</div>
+{% endblock %}

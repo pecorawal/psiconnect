@@ -148,10 +148,14 @@ precisa entrar no planejamento, e as telas de pontos.
   recebe meeting token. Antes, digitar `/sessao/{id}/sala` entrava na chamada
   sem passar pelo lobby — inofensivo com o provider fake, grave com sala real.
 - Correção: o iframe da sala simulada apontava para uma rota inexistente.
+- **Minutos de vídeo instrumentados (V2)**: o encerramento grava a estimativa
+  de cada participante; o worker pergunta depois ao provedor quanto ele mediu
+  (`GET /meetings`), que passa a valer. O admin vê o mês em
+  `/admin/financeiro/video`: participante-minutos, franquia usada e custo em
+  dólar e em reais, com preço, franquia e cotação em `ParametroSistema`.
 
 **Falta:** ligar uma conta no daily.co (`DAILY_API_KEY` + `DAILY_DOMAIN`) e
-homologar em sandbox; instrumentar minutos consumidos (ver a nota de custo em
-[06-integracoes.md](06-integracoes.md)); avaliar se a UI *prebuilt* basta ou se
+homologar em sandbox; avaliar se a UI *prebuilt* basta ou se
 vale vendorizar o SDK para uma grade de vídeo própria.
 
 ---

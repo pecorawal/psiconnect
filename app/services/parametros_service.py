@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.models.parametro import ChaveParametro, ParametroSistema
+from app.services.regras.uso_video import TabelaVideo
 
 TTL_SEGUNDOS = 30.0
 
@@ -107,4 +108,15 @@ class ParametrosService:
     async def ttl_reserva_pagamento_min(self) -> int:
         return await self.inteiro(
             ChaveParametro.TTL_RESERVA_PAGAMENTO_MIN, self.settings.ttl_reserva_pagamento_min
+        )
+
+    async def tabela_video(self) -> TabelaVideo:
+        return TabelaVideo(
+            preco_participante_minuto_usd=await self.decimal(
+                ChaveParametro.VIDEO_PRECO_PARTICIPANTE_MIN_USD, Decimal("0.004")
+            ),
+            franquia_mensal_min=await self.inteiro(
+                ChaveParametro.VIDEO_FRANQUIA_MENSAL_MIN, 10_000
+            ),
+            cotacao_usd_brl=await self.decimal(ChaveParametro.COTACAO_USD_BRL, Decimal("5.5")),
         )

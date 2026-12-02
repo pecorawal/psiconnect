@@ -124,6 +124,26 @@ def definicoes(s: Settings) -> list[Definicao]:
             "decimal",
             "Taxa estimada para cartão de débito.",
         ),
+        Definicao(
+            ChaveParametro.VIDEO_PRECO_PARTICIPANTE_MIN_USD,
+            0.004,
+            "decimal",
+            "Preço do provedor de vídeo por participante-minuto, em dólar, cobrado "
+            "acima da franquia. Uma sessão de 50 min com duas pessoas consome 100.",
+        ),
+        Definicao(
+            ChaveParametro.VIDEO_FRANQUIA_MENSAL_MIN,
+            10_000,
+            "int",
+            "Participante-minutos por mês incluídos no plano do provedor de vídeo.",
+        ),
+        Definicao(
+            ChaveParametro.COTACAO_USD_BRL,
+            5.5,
+            "decimal",
+            "Cotação do dólar usada só para estimar em reais o custo do vídeo. "
+            "Atualize quando a diferença ficar relevante.",
+        ),
     ]
 
 
