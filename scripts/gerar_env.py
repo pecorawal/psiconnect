@@ -84,6 +84,14 @@ def gerar(atuais: dict[str, str]) -> dict[str, str]:
     if falta("CHAVE_CRIPTO_TRANSCRICAO"):
         novos["CHAVE_CRIPTO_TRANSCRICAO"] = base64.b64encode(os.urandom(32)).decode()
 
+    if falta("METRICAS_TOKEN"):
+        # O Prometheus apresenta este token para ler /metrics; sem ele a rota
+        # fica fechada (as métricas dizem quanto a plataforma atende).
+        novos["METRICAS_TOKEN"] = secrets.token_urlsafe(32)
+
+    if falta("GRAFANA_SENHA_ADMIN"):
+        novos["GRAFANA_SENHA_ADMIN"] = secrets.token_urlsafe(18)
+
     return novos
 
 

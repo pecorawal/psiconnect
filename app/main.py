@@ -23,6 +23,7 @@ from app.core.config import RAIZ_PROJETO, Settings, get_settings
 from app.core.deps import obter_usuario_opcional
 from app.core.erros import ErroDominio, NaoAutenticado
 from app.core.logging import configurar_logging, get_logger
+from app.core.metricas import MetricasHTTP, resposta_metricas
 from app.core.seguranca import gerar_token_opaco
 from app.core.sessao_web import COOKIE_CSRF, DURACAO_SESSAO, csrf_valido
 from app.core.templating import criar_templates, eh_htmx
@@ -291,6 +292,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # substituem worker, webhook e aprovação de cadastro.
     if settings.permite_rotas_dev:
         app.include_router(dev.montar(templates), dependencies=contexto_usuario)
+
+    # --- Métricas ------------------------------------------------------------
+    # Fora de `contexto_usuario` e de toda dependência: quem lê é o Prometheus,
+    # com bearer próprio. Adicionado por último, o middleware é o mais externo
+    # e mede também o tempo dos outros middlewares.
+    @app.get("/metrics", include_in_schema=False)
+    async def metricas(request: Request) -> Response:
+        return resposta_metricas(request, settings.metricas_token)
+
+    app.add_middleware(MetricasHTTP)
 
     return app
 

@@ -313,3 +313,27 @@ class TestCustoDoVideo:
             await logar(c, app, sessao, settings, admin.id)
             r = await c.get("/admin/financeiro/video")
         assert r.status_code == 403
+
+
+class TestCustos:
+    async def test_financeiro_ve_os_custos_do_mes(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        papel = await criar_papel(sessao, "Financeiro", {"financeiro": {"read"}})
+        admin = await criar_admin(sessao, papel)
+        async with cliente(app) as c:
+            await logar(c, app, sessao, settings, admin.id)
+            r = await c.get("/admin/financeiro/custos")
+        assert r.status_code == 200
+        for trecho in ("Total estimado", "Saldo na conta", "Banco de dados", "Arquivos"):
+            assert trecho in r.text
+
+    async def test_sem_permissao_nao_ve(
+        self, app: FastAPI, sessao: AsyncSession, settings: Settings
+    ) -> None:
+        papel = await criar_papel(sessao, "SoUsuarios", {"usuarios": {"read"}})
+        admin = await criar_admin(sessao, papel)
+        async with cliente(app) as c:
+            await logar(c, app, sessao, settings, admin.id)
+            r = await c.get("/admin/financeiro/custos")
+        assert r.status_code == 403

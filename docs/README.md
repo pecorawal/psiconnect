@@ -31,6 +31,8 @@
 | [0013](adr/0013-email-texto-puro-sem-dado-clinico.md) | E-mail em texto puro, sem dado clínico, com link para a aplicação |
 | [0014](adr/0014-politica-de-cancelamento-e-falta.md) | Política de cancelamento e falta: 2h de antecedência, reagendar e travar horário |
 | [0015](adr/0015-consentimento-do-profissional-na-transcricao.md) | Transcrição obrigatória: aceite de paciente e profissional, uso anonimizado para IA, histórico não muda de profissional |
+| [0016](adr/0016-observabilidade-e-custos.md) | Métricas em toda rota (Prometheus/Grafana), custos contabilizados e IA de teste com orçamento |
+| [0017](adr/0017-embeddings-openai-1536.md) | Embeddings da OpenAI, 1536 dimensões (T1) |
 
 ## Assets
 

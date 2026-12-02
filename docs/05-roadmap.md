@@ -170,9 +170,11 @@ busca semântica restrita ao dono; acesso por par paciente–profissional (quem
 troca de profissional não leva o histórico); conjunto anonimizado para IA; retenção e expurgo; "baixar" e "excluir minha
 transcrição" (art. 18).
 
-> Decidir **antes** desta fase: embedding local (1024 dimensões) ou OpenAI
-> (1536). A dimensão está fixada na migration; mudar depois custa re-embedding
-> de tudo. Ver [ADR 0003](adr/0003-sem-gravacao-apenas-transcricao.md).
+> **Decidido (T1):** embeddings da OpenAI, 1536 dimensões
+> ([ADR 0017](adr/0017-embeddings-openai-1536.md)). Toda chamada de IA passa
+> pelo `IAService`, que mede tokens e custo por sessão e respeita o orçamento
+> mensal ([ADR 0016](adr/0016-observabilidade-e-custos.md)); na fase de testes,
+> a IA generativa usa os créditos do DeepSeek, só com dado sintético.
 
 ---
 

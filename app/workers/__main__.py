@@ -16,18 +16,24 @@ import asyncio
 import contextlib
 import signal
 import sys
+import time
 from types import FrameType
 
 from app.core.config import get_settings
 from app.core.logging import configurar_logging, get_logger
+from app.core.tempo import agora_utc, para_local
 from app.db.sessao import fechar_engine, get_sessionmaker, init_engine
 from app.providers.registry import montar_providers
+from app.services.custos_service import CustosService
 from app.services.parametros_service import ParametrosService
-from app.workers import agenda, outbox, video
+from app.workers import agenda, metricas, outbox, video
 
 log = get_logger(__name__)
 
 INTERVALO_SEGUNDOS = 30
+#: Os custos do mês (tamanho do banco, varredura do bucket, saldo de IA) são
+#: recalculados a cada tantos ciclos: ~5 minutos, e não a cada 30 s.
+CICLOS_ENTRE_CUSTOS = 10
 
 _parar = asyncio.Event()
 
@@ -38,7 +44,7 @@ def _sinal(_num: int, _quadro: FrameType | None) -> None:
     _parar.set()
 
 
-async def ciclo() -> dict[str, int]:
+async def ciclo(*, com_custos: bool = False) -> dict[str, int]:
     """Um ciclo completo. Cada tarefa em sua própria transação.
 
     Se a preparação de salas falhar, a outbox ainda roda -- uma tarefa não
@@ -64,6 +70,7 @@ async def ciclo() -> dict[str, int]:
         async def _rodar(nome: str) -> None:
             """Cada tarefa em sua própria transação: uma falha não derruba as
             outras."""
+            inicio = time.perf_counter()
             try:
                 async with sessao.begin():
                     if nome == "salas":
@@ -83,10 +90,17 @@ async def ciclo() -> dict[str, int]:
             except Exception:
                 await sessao.rollback()
                 log.exception("worker.tarefa_falhou", tarefa=nome)
+                metricas.TAREFAS.labels(nome, "erro").inc()
+            else:
+                metricas.TAREFAS.labels(nome, "ok").inc()
+                metricas.ITENS.labels(nome).inc(resultado.get(nome, 0))
+            finally:
+                metricas.DURACAO.labels(nome).observe(time.perf_counter() - inicio)
 
         for nome in ("salas", "expiradas", "no_show", "creditos", "lembretes", "uso_video"):
             await _rodar(nome)
 
+        inicio = time.perf_counter()
         try:
             async with sessao.begin():
                 enviadas, falhas = await outbox.enviar_pendentes(sessao, providers.notificacao)
@@ -95,7 +109,31 @@ async def ciclo() -> dict[str, int]:
         except Exception:
             await sessao.rollback()
             log.exception("worker.tarefa_falhou", tarefa="outbox")
+            metricas.TAREFAS.labels("outbox", "erro").inc()
+        else:
+            metricas.TAREFAS.labels("outbox", "ok").inc()
+            metricas.ITENS.labels("outbox").inc(resultado["enviadas"])
+        finally:
+            metricas.DURACAO.labels("outbox").observe(time.perf_counter() - inicio)
 
+        if com_custos:
+            inicio = time.perf_counter()
+            try:
+                async with sessao.begin():
+                    hoje = para_local(agora_utc())
+                    relatorio = await CustosService(
+                        sessao, parametros, providers.ia, providers.armazenamento
+                    ).relatorio(hoje.year, hoje.month)
+                metricas.publicar_custos(relatorio)
+                metricas.TAREFAS.labels("custos", "ok").inc()
+            except Exception:
+                await sessao.rollback()
+                log.exception("worker.tarefa_falhou", tarefa="custos")
+                metricas.TAREFAS.labels("custos", "erro").inc()
+            finally:
+                metricas.DURACAO.labels("custos").observe(time.perf_counter() - inicio)
+
+    metricas.ULTIMO_CICLO.set_to_current_time()
     return resultado
 
 
@@ -104,10 +142,14 @@ async def executar(uma_vez: bool) -> None:
     configurar_logging(settings)
     init_engine(settings)
     log.info("worker.iniciado", intervalo_s=INTERVALO_SEGUNDOS, uma_vez=uma_vez)
+    if not uma_vez:
+        metricas.iniciar_servidor(settings.worker_metricas_porta)
 
+    numero = 0
     try:
         while True:
-            resultado = await ciclo()
+            resultado = await ciclo(com_custos=numero % CICLOS_ENTRE_CUSTOS == 0)
+            numero += 1
             if any(resultado.values()):
                 log.info("worker.ciclo", **resultado)
             if uma_vez or _parar.is_set():

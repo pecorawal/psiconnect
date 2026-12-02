@@ -99,6 +99,50 @@ services:
     depends_on: [app]
     restart: unless-stopped
 
+  # --- Observabilidade (opcional): make observabilidade-up -----------------
+  # Prometheus lê o /metrics do app e as métricas do worker; o Grafana mostra o
+  # dashboard "PsiConnect — plataforma" (performance e custos). Host network,
+  # como app e worker, e os dois só escutam em 127.0.0.1.
+  prometheus:
+    profiles: ["observabilidade"]
+    image: docker.io/prom/prometheus:v3.5.0
+    container_name: psiconnect-prometheus
+    network_mode: host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.listen-address=127.0.0.1:9095
+    volumes:
+      # :Z para o SELinux do Fedora deixar o container ler o arquivo.
+      - ./observabilidade/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - ./observabilidade/.metricas_token:/etc/prometheus/metricas_token:ro,Z
+      - prometheusdata:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    profiles: ["observabilidade"]
+    image: docker.io/grafana/grafana:12.1.0
+    container_name: psiconnect-grafana
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: "3000"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SENHA_ADMIN:?defina no .env -- rode make env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/psiconnect.json
+    volumes:
+      - ./observabilidade/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./observabilidade/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+      - grafanadata:/var/lib/grafana
+    depends_on: [prometheus]
+    restart: unless-stopped
+
 volumes:
   pgdata:
   miniodata:
+  prometheusdata:
+  grafanadata:

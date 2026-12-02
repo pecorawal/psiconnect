@@ -45,6 +45,12 @@ class ChaveParametro:
     VIDEO_PRECO_PARTICIPANTE_MIN_USD = "video.preco_participante_minuto_usd"
     VIDEO_FRANQUIA_MENSAL_MIN = "video.franquia_mensal_participante_min"
     COTACAO_USD_BRL = "financeiro.cotacao_usd_brl"
+    IA_PRECO_ENTRADA_USD_1M = "ia.preco_entrada_usd_por_milhao"
+    IA_PRECO_ENTRADA_CACHE_USD_1M = "ia.preco_entrada_cache_usd_por_milhao"
+    IA_PRECO_SAIDA_USD_1M = "ia.preco_saida_usd_por_milhao"
+    IA_ORCAMENTO_MENSAL_USD = "ia.orcamento_mensal_usd"
+    ARMAZ_PRECO_GB_BANCO_USD = "armazenamento.preco_gb_mes_banco_usd"
+    ARMAZ_PRECO_GB_OBJETOS_USD = "armazenamento.preco_gb_mes_objetos_usd"
 
 
 class ParametroSistema(Base):

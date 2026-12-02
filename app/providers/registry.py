@@ -12,11 +12,13 @@ from app.core.config import Settings
 from app.core.erros import ProviderIndisponivel
 from app.providers.armazenamento.local import LocalStorageProvider
 from app.providers.base import (
+    IAProvider,
     NotificationProvider,
     PaymentProvider,
     StorageProvider,
     VideoProvider,
 )
+from app.providers.ia.fake import FakeIAProvider
 from app.providers.notificacao.console import ConsoleNotificationProvider
 from app.providers.pagamento.fake import FakePaymentProvider
 from app.providers.video.fake import FakeVideoProvider
@@ -28,6 +30,7 @@ class Providers:
     video: VideoProvider
     notificacao: NotificationProvider
     armazenamento: StorageProvider
+    ia: IAProvider
 
 
 def montar_providers(settings: Settings) -> Providers:
@@ -36,6 +39,7 @@ def montar_providers(settings: Settings) -> Providers:
         video=_video(settings),
         notificacao=_notificacao(settings),
         armazenamento=_armazenamento(settings),
+        ia=_ia(settings),
     )
 
 
@@ -111,3 +115,20 @@ def _armazenamento(settings: Settings) -> StorageProvider:
     raise ProviderIndisponivel(
         f"Provedor de armazenamento '{settings.armazenamento_provider}' ainda não implementado."
     )
+
+
+def _ia(settings: Settings) -> IAProvider:
+    if settings.ia_provider == "fake":
+        return FakeIAProvider()
+    if settings.ia_provider == "deepseek":
+        from app.providers.ia.deepseek import DeepSeekIAProvider
+
+        if not settings.ia_base_url or not settings.ia_api_key:
+            raise ProviderIndisponivel("IA_BASE_URL e IA_API_KEY não configurados.")
+        # Crédito de teste não é lugar para dado real de paciente (S6).
+        if settings.eh_producao:
+            raise ProviderIndisponivel(
+                "IA_PROVIDER=deepseek é só para a fase de testes, com dado sintético."
+            )
+        return DeepSeekIAProvider(settings)
+    raise ProviderIndisponivel(f"Provedor de IA '{settings.ia_provider}' ainda não implementado.")

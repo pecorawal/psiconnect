@@ -12,7 +12,7 @@ COMPOSE ?= $(shell command -v podman >/dev/null 2>&1 && echo "podman compose" ||
 # Porta da aplicação. Sobrescreva com: make PORTA=8010 dev
 PORTA ?= 8000
 
-.PHONY: ajuda bootstrap venv deps requirements env infra-up infra-down app-up app-down app-logs migrate seed publicar-termos seed-demo \
+.PHONY: ajuda bootstrap venv deps requirements env infra-up infra-down app-up app-down app-logs observabilidade-up observabilidade-down ia-testar migrate seed publicar-termos seed-demo \
         dev worker css css-watch lint fmt tipos test test-rapido ci limpar \
         nova-migration psql
 
@@ -65,6 +65,20 @@ app-up: infra-up  ## Constrói a imagem e sobe app (porta 8000) + worker no podm
 app-down:  ## Derruba app e worker (a infra continua de pé)
 	$(COMPOSE) --profile app stop app worker
 	$(COMPOSE) --profile app rm -f app worker
+
+observabilidade-up:  ## Sobe Prometheus (127.0.0.1:9095) e Grafana (http://localhost:3000)
+	@grep -q '^METRICAS_TOKEN=.\+' .env || { echo "METRICAS_TOKEN vazio no .env: rode make env"; exit 1; }
+	@sed -n 's/^METRICAS_TOKEN=//p' .env | tr -d '\n' > observabilidade/.metricas_token
+	@chmod 644 observabilidade/.metricas_token
+	$(COMPOSE) --profile observabilidade up -d prometheus grafana
+	@echo "Grafana em http://localhost:3000 (usuário admin, senha GRAFANA_SENHA_ADMIN do .env)"
+
+observabilidade-down:  ## Derruba Prometheus e Grafana (os dados ficam nos volumes)
+	$(COMPOSE) --profile observabilidade stop prometheus grafana
+	$(COMPOSE) --profile observabilidade rm -f prometheus grafana
+
+ia-testar:  ## Uma chamada curta à IA configurada; mostra tokens, custo e saldo
+	$(VENV)/bin/python -m app.ferramentas.testar_ia
 
 app-logs:  ## Acompanha os logs de app e worker
 	podman logs -f psiconnect-app & podman logs -f psiconnect-worker

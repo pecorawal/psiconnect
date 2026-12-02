@@ -41,7 +41,10 @@ make seed-demo    # psi@ / pac@ / admin@demo.br, senha psiconnect123
 make dev          # http://localhost:8000  (outra porta: make PORTA=8010 dev)
 ```
 
-Portas: Postgres **5433**, Mailpit 8025 (SMTP 1025), MinIO 9010 (console 9011).
+Portas: Postgres **5433**, Mailpit 8025 (SMTP 1025), MinIO 9010 (console 9011),
+Grafana 3000 e Prometheus 9095 (`make observabilidade-up`), métricas do worker
+9101. A tela em :8000 é o container: depois de mudar código ou migration,
+`make app-up`.
 O `.env` nunca é versionado e `make env` nunca sobrescreve valor existente.
 Nenhum segredo entra no repositório, nem de dev ou CI (o GitGuardian vigia).
 
@@ -76,3 +79,6 @@ Nenhum segredo entra no repositório, nem de dev ou CI (o GitGuardian vigia).
 - Paciente pedindo recurso de outro recebe 404, não 403.
 - Paciente sem `paciente_admitido_em` não recebe meeting token.
 - Nada de PII em log (`app/core/logging.py` faz a redação por nome de chave).
+- Toda rota tem métrica (automática, pelo molde da rota); métrica de negócio
+  nova vai em `app/core/metricas.py`. Chamada de IA só pelo `IAService`, que
+  contabiliza custo por sessão e respeita o orçamento (ADR 0016).

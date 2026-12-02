@@ -23,7 +23,7 @@ from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from app.core.deps import Config, DbSession, StaffAutorizado
+from app.core.deps import Config, DbSession, ProvidersAtuais, StaffAutorizado
 from app.core.templating import responder
 from app.core.tempo import agora_utc, para_local
 from app.db.sessao import UnitOfWork
@@ -59,6 +59,20 @@ ROTULOS_OPERACAO = {
     "update": "editar",
     "delete": "excluir",
 }
+
+
+def _mes_pedido(mes: str | None) -> tuple[int, int]:
+    """``AAAA-MM`` de um ``<input type="month">``; ausente ou inválido, o mês corrente."""
+    hoje = para_local(agora_utc())
+    if mes:
+        try:
+            ano_txt, mes_txt = mes.split("-", 1)
+            ano, numero = int(ano_txt), int(mes_txt)
+            if 1 <= numero <= 12 and 2020 <= ano <= 2100:
+                return ano, numero
+        except ValueError:
+            pass
+    return hoje.year, hoje.month
 
 
 def montar(templates: Jinja2Templates) -> APIRouter:
@@ -248,6 +262,35 @@ def montar(templates: Jinja2Templates) -> APIRouter:
 
         return await listar_profissionais(request, staff, sessao)
 
+    # --- Custos do mês (IA, vídeo, banco, arquivos) ---------------------------
+
+    @router.get("/financeiro/custos", name="admin_custos")
+    async def custos(
+        request: Request,
+        staff: StaffAutorizado,
+        sessao: DbSession,
+        settings: Config,
+        providers: ProvidersAtuais,
+        mes: str | None = None,
+    ) -> Response:
+        from app.services.custos_service import CustosService
+
+        ano, numero = _mes_pedido(mes)
+        relatorio = await CustosService(
+            sessao, ParametrosService(sessao, settings), providers.ia, providers.armazenamento
+        ).relatorio(ano, numero)
+        return responder(
+            request,
+            templates,
+            template_completo="admin/custos.html",
+            contexto={
+                "titulo": "Custos",
+                "relatorio": relatorio,
+                "mes_valor": f"{ano:04d}-{numero:02d}",
+                "provedor_ia": providers.ia.nome,
+            },
+        )
+
     # --- Custo do vídeo (V2) -------------------------------------------------
 
     @router.get("/financeiro/video", name="admin_uso_video")
@@ -265,16 +308,7 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         """
         from app.services.uso_video_service import UsoVideoService
 
-        hoje = para_local(agora_utc())
-        ano, numero = hoje.year, hoje.month
-        if mes:
-            try:
-                ano_txt, mes_txt = mes.split("-", 1)
-                ano, numero = int(ano_txt), int(mes_txt)
-                if not 1 <= numero <= 12 or not 2020 <= ano <= 2100:
-                    raise ValueError
-            except ValueError:
-                ano, numero = hoje.year, hoje.month
+        ano, numero = _mes_pedido(mes)
 
         relatorio = await UsoVideoService(sessao, ParametrosService(sessao, settings)).relatorio(
             ano, numero

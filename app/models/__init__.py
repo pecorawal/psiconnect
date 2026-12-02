@@ -36,6 +36,7 @@ from app.models.enums import (
     TipoTermo,
     TipoToken,
 )
+from app.models.ia import UsoIA
 from app.models.lgpd import AceiteTermo, LogAuditoria, TermoVersionado
 from app.models.operacional import Avaliacao, EventoPontuacao, Notificacao
 from app.models.pagamento import (
@@ -120,6 +121,7 @@ __all__ = [
     "TipoTermo",
     "TipoToken",
     "TokenVerificacao",
+    "UsoIA",
     "Usuario",
     "VerificacaoResponsavel",
 ]
