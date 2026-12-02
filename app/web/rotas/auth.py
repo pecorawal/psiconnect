@@ -28,7 +28,7 @@ router = APIRouter(tags=["auth"])
 DESTINO_POR_PAPEL = {
     Papel.PACIENTE: "/paciente/sintomas",
     Papel.PROFISSIONAL: "/profissional/perfil",
-    Papel.ADMIN: "/admin",
+    Papel.ADMIN: "/admin/usuarios",
 }
 
 
