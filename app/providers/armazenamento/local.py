@@ -17,6 +17,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app.core.config import Settings
 from app.core.erros import NaoEncontrado
+from app.providers.base import UsoArmazenamento
 
 #: Só o que é seguro num nome de arquivo.
 SEGURO = re.compile(r"[^a-zA-Z0-9._/-]")
@@ -55,6 +56,20 @@ class LocalStorageProvider:
 
     async def remover(self, caminho: str) -> None:
         self._resolver(caminho).unlink(missing_ok=True)
+
+    async def uso(self) -> UsoArmazenamento:
+        objetos = 0
+        total = 0
+        por_tipo: dict[str, int] = {}
+        for arquivo in self._raiz.rglob("*"):
+            if not arquivo.is_file():
+                continue
+            tamanho = arquivo.stat().st_size
+            tipo = arquivo.relative_to(self._raiz).parts[0]
+            objetos += 1
+            total += tamanho
+            por_tipo[tipo] = por_tipo.get(tipo, 0) + tamanho
+        return UsoArmazenamento(objetos=objetos, bytes=total, bytes_por_tipo=por_tipo)
 
     async def url_temporaria(self, caminho: str, ttl_segundos: int = TTL_PADRAO_SEGUNDOS) -> str:
         token = self._assinador.dumps(caminho)

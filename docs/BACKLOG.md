@@ -21,7 +21,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
   ser pública; o seed cria o bucket fora de produção.
-- Suíte completa verde (474 testes) com Postgres e MinIO locais; `ruff` e
+- Suíte completa verde (500 testes) com Postgres e MinIO locais; `ruff` e
   `mypy --strict` limpos.
 - `make app-up` roda app + worker também no podman (`Containerfile`, serviços
   `app`/`worker` no profile `app` do compose); `make dev` segue para o dia a dia.
@@ -74,13 +74,23 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 
 | # | Item | Prio | Observação |
 |---|---|---|---|
-| T1 | **Decidir antes de começar:** embedding local (1024) ou OpenAI (1536) | P1 | A dimensão está na migration; trocar depois = re-embedding |
+| ~~T1~~ | ~~**Decidir antes de começar:** embedding local (1024) ou OpenAI (1536)~~ ✅ | P1 | OpenAI, 1536 ([ADR 0017](adr/0017-embeddings-openai-1536.md)) |
 | T2 | Decisão de negócio nº 5: a plataforma vira prontuário eletrônico? | P1 | Antes da Fase 5 |
 | T3 | Transcrição local (`faster-whisper`) como padrão; API de terceiro só por opt-in | P1 | Recomendação técnica da pendência 2 |
 | T4 | Pipeline áudio → trechos → AES-GCM → embeddings → pgvector (HNSW) | P2 | O áudio nunca toca o disco |
 | T5 | "Baixar" e "excluir minha transcrição" | P2 | Art. 18 |
 | T6 | Acesso à transcrição só pelo par paciente–profissional da sessão (troca de profissional não leva histórico) | P1 com T4 | [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md) |
 | T7 | Anonimização das transcrições para o conjunto de IA (nomes, contatos, registros, datas, locais) | P1 antes de usar dado para IA | ADR 0015; LGPD art. 12 |
+
+## Observabilidade e custos
+
+| # | Item | Prio | Observação |
+|---|---|---|---|
+| ~~O1~~ | ~~Métrica em toda rota, Prometheus + Grafana em containers, dashboard de performance~~ ✅ | P1 | [ADR 0016](adr/0016-observabilidade-e-custos.md); `make observabilidade-up` |
+| ~~O2~~ | ~~Custos do mês: IA (por sessão), vídeo, banco e arquivos, com tela no admin~~ ✅ | P1 | `/admin/financeiro/custos` e painel "Custos" no Grafana |
+| ~~O3~~ | ~~IA de teste com os créditos do DeepSeek, orçamento mensal e saldo da conta~~ ✅ | P1 | `make ia-testar`; só dado sintético |
+| O4 | Conferir os preços de IA e de armazenamento com as tabelas dos provedores | P1 | Os padrões do seed são estimativas; o saldo da conta mostra o real |
+| O5 | Alertas (worker parado, orçamento de IA em 80%, erro 5xx) | P2 | Regras no Prometheus ou alertas do Grafana |
 
 ## Fase 2 — pagamentos (⛔ parado, ver roadmap)
 
@@ -95,7 +105,8 @@ negócio nº 2 (créditos quando o profissional sai).
   e da decisão de negócio nº 4.
 - Admin: relatórios, gestão de taxonomias pela interface, consulta à trilha de
   auditoria.
-- Produção: backups cifrados com teste de restore, observabilidade, pgBouncer,
+- Produção: backups cifrados com teste de restore, observabilidade em produção
+  (a local está pronta, ADR 0016), pgBouncer,
   deploy, runbook, teste de carga.
 
 ## Divergências do brief original a decidir

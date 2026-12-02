@@ -16,6 +16,9 @@ import pytest
 os.environ.setdefault("APP_ENV", "teste")
 os.environ.setdefault("APP_SECRET_KEY", secrets.token_urlsafe(48))
 os.environ.setdefault("CHAVE_CRIPTO_TRANSCRICAO", base64.b64encode(os.urandom(32)).decode())
+# Atribuição, não setdefault: o .env de quem desenvolve pode apontar para a IA de
+# verdade, e teste nenhum pode gastar crédito.
+os.environ["IA_PROVIDER"] = "fake"
 
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import (

@@ -48,3 +48,6 @@ tree.bak
 !docs/**
 # Build do Tailwind e commitado de proposito: producao nao instala Node.
 !app/static/css/app.css
+
+# --- Observabilidade: token copiado do .env por make observabilidade-up ---
+observabilidade/.metricas_token

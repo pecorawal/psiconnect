@@ -102,6 +102,16 @@ class Settings(BaseSettings):
     embedding_dim: int = 1536
     openai_api_key: str = ""
     chave_cripto_transcricao: str = ""
+    #: IA generativa. Na fase de testes, a conta DeepSeek do dono (créditos curtos).
+    ia_provider: Literal["fake", "deepseek"] = "fake"
+    ia_base_url: str = ""
+    ia_api_key: str = ""
+    ia_modelo: str = ""
+
+    # --- Observabilidade ---------------------------------------------------
+    #: Bearer que o Prometheus apresenta em /metrics. Vazio: rota fechada (404).
+    metricas_token: str = ""
+    worker_metricas_porta: int = 9101
 
     # --- Armazenamento -----------------------------------------------------
     armazenamento_local_dir: Path = RAIZ_PROJETO / "storage_local"

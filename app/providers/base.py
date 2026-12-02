@@ -222,3 +222,54 @@ class StorageProvider(Protocol):
     async def url_temporaria(self, caminho: str, ttl_segundos: int = 60) -> str:
         """Link assinado de curta duração. Só para arquivo não cifrado pelo app."""
         ...
+
+    async def uso(self) -> UsoArmazenamento:
+        """Quanto o bucket ocupa, para o painel de custos. Varre a listagem."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class UsoArmazenamento:
+    objetos: int
+    bytes: int
+    #: Bytes por primeiro segmento da chave (``fotos``, ``documentos``...): o
+    #: tipo de artefato, nunca o dono.
+    bytes_por_tipo: Mapping[str, int] = field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------------
+# IA generativa
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class MensagemIA:
+    papel: str  # "system" | "user" | "assistant"
+    conteudo: str
+
+
+@dataclass(frozen=True, slots=True)
+class RespostaIA:
+    texto: str
+    modelo: str
+    tokens_entrada: int
+    #: Parte da entrada que o provedor serviu do cache (cobrada mais barato).
+    tokens_entrada_cache: int
+    tokens_saida: int
+
+
+@runtime_checkable
+class IAProvider(Protocol):
+    """Modelo de linguagem. Quem chama é sempre o ``IAService``, que mede e
+    contabiliza: chamar o provider direto seria gastar crédito sem registro."""
+
+    nome: str
+    modelo_padrao: str
+
+    async def completar(
+        self, mensagens: Sequence[MensagemIA], *, modelo: str | None = None, max_tokens: int = 512
+    ) -> RespostaIA: ...
+
+    async def saldo_usd(self) -> Decimal | None:
+        """Saldo de créditos na conta do provedor, se ele informar."""
+        ...

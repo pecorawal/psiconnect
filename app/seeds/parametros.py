@@ -144,6 +144,44 @@ def definicoes(s: Settings) -> list[Definicao]:
             "Cotação do dólar usada só para estimar em reais o custo do vídeo. "
             "Atualize quando a diferença ficar relevante.",
         ),
+        Definicao(
+            ChaveParametro.IA_PRECO_ENTRADA_USD_1M,
+            0.28,
+            "decimal",
+            "Preço da IA por milhão de tokens de entrada, em dólar. Confira na "
+            "tabela do provedor; o saldo lido da conta mostra o gasto real.",
+        ),
+        Definicao(
+            ChaveParametro.IA_PRECO_ENTRADA_CACHE_USD_1M,
+            0.028,
+            "decimal",
+            "Preço por milhão de tokens de entrada servidos do cache do provedor.",
+        ),
+        Definicao(
+            ChaveParametro.IA_PRECO_SAIDA_USD_1M,
+            0.42,
+            "decimal",
+            "Preço da IA por milhão de tokens gerados (saída), em dólar.",
+        ),
+        Definicao(
+            ChaveParametro.IA_ORCAMENTO_MENSAL_USD,
+            2.0,
+            "decimal",
+            "Teto de gasto com IA no mês, em dólar. Atingido, novas chamadas são "
+            "recusadas até o mês virar ou o valor subir. Protege créditos curtos.",
+        ),
+        Definicao(
+            ChaveParametro.ARMAZ_PRECO_GB_BANCO_USD,
+            0.125,
+            "decimal",
+            "Custo mensal estimado por GB do banco de dados gerenciado, em dólar.",
+        ),
+        Definicao(
+            ChaveParametro.ARMAZ_PRECO_GB_OBJETOS_USD,
+            0.023,
+            "decimal",
+            "Custo mensal estimado por GB de arquivos (fotos, documentos) no storage S3, em dólar.",
+        ),
     ]
 
 

@@ -1,0 +1,130 @@
+{% extends "admin/base_admin.html" %}
+{% block titulo %}Custos{% endblock %}
+
+{% macro usd(valor, casas=2) %}US$ {{ ("%." ~ casas ~ "f")|format(valor) | replace(".", ",") }}{% endmacro %}
+{% macro brl(valor) %}{{ ((valor * 100) | int) | brl }}{% endmacro %}
+{% macro tamanho(b) %}{% if b >= 1073741824 %}{{ "%.2f"|format(b / 1073741824) | replace(".", ",") }} GB{% elif b >= 1048576 %}{{ "%.1f"|format(b / 1048576) | replace(".", ",") }} MB{% else %}{{ (b / 1024) | round | int }} KB{% endif %}{% endmacro %}
+
+{% block admin_conteudo %}
+{% set r = relatorio %}
+{% set ia = r.ia %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Custos do mês</h1>
+    <p class="mt-2 max-w-2xl text-sm text-slate-600">
+      Estimativas pelos preços em <a href="/admin/parametros" class="text-teal-700 underline">Parâmetros</a>.
+      O saldo de IA é o único número real, lido da conta do provedor. O mesmo painel,
+      com histórico, está no Grafana (<code>make observabilidade-up</code>).
+    </p>
+  </div>
+  <form method="get" class="flex items-center gap-2">
+    <label for="mes" class="text-sm text-slate-600">Mês</label>
+    <input id="mes" type="month" name="mes" value="{{ mes_valor }}"
+           class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+    <button type="submit"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50">Ver</button>
+  </form>
+</div>
+
+<dl class="mt-6 grid gap-3 sm:grid-cols-5">
+  <div class="rounded-2xl border border-teal-200 bg-teal-50 p-4">
+    <dt class="text-xs text-teal-800">Total estimado</dt>
+    <dd class="mt-1 text-2xl font-semibold text-teal-900">{{ brl(r.em_reais(r.total_usd)) }}</dd>
+    <dd class="text-xs text-teal-800">{{ usd(r.total_usd) }}</dd>
+  </div>
+  {% for categoria, rotulo in [("ia", "IA"), ("video", "Vídeo"), ("banco", "Banco de dados"), ("arquivos", "Arquivos")] %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-4">
+    <dt class="text-xs text-slate-500">{{ rotulo }}</dt>
+    <dd class="mt-1 text-xl font-semibold text-slate-900">{{ brl(r.em_reais(r.custo_usd[categoria])) }}</dd>
+    <dd class="text-xs text-slate-500">{{ usd(r.custo_usd[categoria]) }}</dd>
+  </div>
+  {% endfor %}
+</dl>
+
+<section class="mt-8 rounded-2xl border border-slate-200 bg-white p-5">
+  <h2 class="font-semibold text-slate-900">IA <span class="text-sm font-normal text-slate-500">· provedor {{ provedor_ia }}</span></h2>
+  <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-4">
+    <div>
+      <dt class="text-slate-500">Saldo na conta</dt>
+      <dd class="text-lg font-semibold {% if ia.saldo_usd is not none and ia.saldo_usd < 2 %}text-rose-700{% else %}text-slate-900{% endif %}">
+        {{ usd(ia.saldo_usd) if ia.saldo_usd is not none else "—" }}
+      </dd>
+    </div>
+    <div>
+      <dt class="text-slate-500">Gasto no mês</dt>
+      <dd class="text-lg font-semibold text-slate-900">{{ usd(ia.custo_usd, 6) }}</dd>
+    </div>
+    <div>
+      <dt class="text-slate-500">Orçamento usado</dt>
+      <dd class="text-lg font-semibold {% if ia.orcamento_usado_pct >= 90 %}text-rose-700{% elif ia.orcamento_usado_pct >= 70 %}text-amber-700{% else %}text-slate-900{% endif %}">
+        {{ ia.orcamento_usado_pct }}% <span class="text-sm font-normal text-slate-500">de {{ usd(ia.tabela.orcamento_mensal_usd) }}</span>
+      </dd>
+    </div>
+    <div>
+      <dt class="text-slate-500">Chamadas</dt>
+      <dd class="text-lg font-semibold text-slate-900">{{ ia.chamadas }}
+        {% if ia.falhas %}<span class="text-sm font-normal text-rose-700">({{ ia.falhas }} com erro)</span>{% endif %}</dd>
+      <dd class="text-xs text-slate-500">{{ ia.tokens_entrada }} tokens de entrada · {{ ia.tokens_saida }} de saída</dd>
+    </div>
+  </dl>
+
+  <h3 class="mt-6 text-sm font-semibold text-slate-700">Consumo por sessão de atendimento</h3>
+  {% if ia.por_sessao %}
+  <div class="mt-2 overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-slate-200 text-xs text-slate-500">
+        <tr>
+          <th scope="col" class="py-2 pr-4 font-medium">Sessão</th>
+          <th scope="col" class="py-2 pr-4 text-right font-medium">Chamadas</th>
+          <th scope="col" class="py-2 pr-4 text-right font-medium">Tokens</th>
+          <th scope="col" class="py-2 text-right font-medium">Custo</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for s in ia.por_sessao %}
+        <tr>
+          <td class="py-2 pr-4 font-mono text-xs">{{ s.sessao_id | string | truncate(13, true, "…") }}</td>
+          <td class="py-2 pr-4 text-right">{{ s.chamadas }}</td>
+          <td class="py-2 pr-4 text-right">{{ s.tokens }}</td>
+          <td class="py-2 text-right">{{ usd(s.custo_usd, 6) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="mt-2 text-sm text-slate-500">Nenhuma chamada de IA ligada a sessão neste mês.</p>
+  {% endif %}
+</section>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <h2 class="font-semibold text-slate-900">Banco de dados</h2>
+    <p class="mt-1 text-sm text-slate-600">{{ tamanho(r.banco_bytes) }} no total.</p>
+    <ul class="mt-3 space-y-1 text-sm">
+      {% for tabela, b in r.tabelas_bytes.items() %}
+      <li class="flex justify-between gap-4"><span class="font-mono text-xs text-slate-600">{{ tabela }}</span><span>{{ tamanho(b) }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <h2 class="font-semibold text-slate-900">Arquivos (fotos e documentos)</h2>
+    {% if r.objetos %}
+    <p class="mt-1 text-sm text-slate-600">{{ r.objetos.objetos }} arquivos, {{ tamanho(r.objetos.bytes) }}.</p>
+    <ul class="mt-3 space-y-1 text-sm">
+      {% for tipo, b in r.objetos.bytes_por_tipo.items() %}
+      <li class="flex justify-between gap-4"><span class="text-slate-600">{{ tipo }}</span><span>{{ tamanho(b) }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-1 text-sm text-amber-700">O storage não respondeu agora.</p>
+    {% endif %}
+  </section>
+</div>
+
+<p class="mt-6 text-sm text-slate-600">
+  Vídeo: {{ r.video.participante_minutos }} participante-minutos em {{ r.video.sessoes }} sessões
+  ({{ r.video.franquia_usada_pct }}% da franquia). Detalhe em
+  <a href="/admin/financeiro/video?mes={{ mes_valor }}" class="text-teal-700 underline">Custo do vídeo</a>.
+</p>
+{% endblock %}

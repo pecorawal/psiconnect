@@ -1,0 +1,21 @@
+# Prometheus do PsiConnect (make observabilidade-up).
+# Roda com network_mode host e só escuta em 127.0.0.1:9095.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: psiconnect-app
+    metrics_path: /metrics
+    # O token sai do .env (METRICAS_TOKEN) para este arquivo, que não é
+    # versionado. Sem ele o /metrics responde 404.
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metricas_token
+    static_configs:
+      - targets: ["127.0.0.1:8000"]
+
+  - job_name: psiconnect-worker
+    # O worker expõe as suas (tarefas e custos do mês) só em 127.0.0.1.
+    static_configs:
+      - targets: ["127.0.0.1:9101"]

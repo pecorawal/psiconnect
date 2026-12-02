@@ -38,6 +38,9 @@ dependencies = [
   "structlog>=26.1",
   "python-dateutil>=2.9",
   "pillow>=11",
+  # --- Observabilidade -----------------------------------------------------
+  # Métricas no formato do Prometheus; o Grafana lê de lá (make observabilidade-up).
+  "prometheus-client>=0.26,<0.27",
 ]
 
 [project.optional-dependencies]

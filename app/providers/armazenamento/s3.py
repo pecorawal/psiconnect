@@ -32,6 +32,7 @@ from botocore.exceptions import ClientError
 from app.core.config import Settings
 from app.core.erros import ErroDominio, NaoEncontrado
 from app.core.logging import get_logger
+from app.providers.base import UsoArmazenamento
 
 log = get_logger(__name__)
 
@@ -175,3 +176,20 @@ class S3StorageProvider:
             return await asyncio.to_thread(_assinar)
         except ClientError as exc:
             raise FalhaNoArmazenamento() from exc
+
+    async def uso(self) -> UsoArmazenamento:
+        def _somar() -> UsoArmazenamento:
+            objetos = 0
+            total = 0
+            por_tipo: dict[str, int] = {}
+            paginador = self._cliente.get_paginator("list_objects_v2")
+            for pagina in paginador.paginate(Bucket=self._bucket):
+                for obj in pagina.get("Contents", []):
+                    tamanho = int(obj.get("Size", 0))
+                    tipo = str(obj["Key"]).split("/", 1)[0]
+                    objetos += 1
+                    total += tamanho
+                    por_tipo[tipo] = por_tipo.get(tipo, 0) + tamanho
+            return UsoArmazenamento(objetos=objetos, bytes=total, bytes_por_tipo=por_tipo)
+
+        return await asyncio.to_thread(_somar)
