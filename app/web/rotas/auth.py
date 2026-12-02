@@ -24,11 +24,13 @@ from app.services.termos_service import TermosService
 
 router = APIRouter(tags=["auth"])
 
-#: Para onde cada papel vai depois de entrar, quando não há destino pedido.
+#: Para onde cada papel vai depois de entrar, quando não há destino pedido. O
+#: painel mostra as funcionalidades de cada perfil; o cadastro, que é outro
+#: caminho, continua levando direto ao primeiro passo do onboarding.
 DESTINO_POR_PAPEL = {
-    Papel.PACIENTE: "/paciente/sintomas",
-    Papel.PROFISSIONAL: "/profissional/perfil",
-    Papel.ADMIN: "/admin/usuarios",
+    Papel.PACIENTE: "/painel",
+    Papel.PROFISSIONAL: "/painel",
+    Papel.ADMIN: "/painel",
 }
 
 

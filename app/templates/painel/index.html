@@ -3,28 +3,42 @@
 
 {% block conteudo %}
 <section class="mx-auto w-full max-w-3xl px-4 py-12">
-  <div class="flex flex-wrap items-baseline justify-between gap-3">
-    <h1 class="text-2xl font-bold text-slate-900">Olá, {{ usuario.primeiro_nome }}</h1>
-    {% if eh_profissional %}
-    <span class="flex flex-wrap gap-4 text-sm">
-      <a href="{{ url_for('agenda_profissional') }}" class="text-teal-700 hover:underline">
-        Editar minha agenda
-      </a>
-      <a href="{{ url_for('financeiro') }}" class="text-teal-700 hover:underline">
-        Meus recebimentos
-      </a>
-    </span>
-    {% else %}
-    <span class="flex flex-wrap gap-4 text-sm">
-      <a href="{{ url_for('sintomas') }}" class="text-teal-700 hover:underline">
-        Marcar nova sessão
-      </a>
-      <a href="{{ url_for('dependentes') }}" class="text-teal-700 hover:underline">
-        Meus dependentes
-      </a>
-    </span>
-    {% endif %}
-  </div>
+  <h1 class="text-2xl font-bold text-slate-900">Olá, {{ usuario.primeiro_nome }}</h1>
+
+  {# O que cada perfil pode fazer: é a primeira tela depois do login. #}
+  {% if eh_admin %}
+    {% set funcionalidades = [
+      ("/admin/usuarios", "Contas", "Criar e desativar contas de pacientes, profissionais e equipe."),
+      ("/admin/papeis", "Papéis e permissões", "O que cada papel da equipe pode ver e editar."),
+      ("/admin/profissionais", "Verificação de registro", "Aprovar o registro no conselho dos profissionais."),
+      ("/admin/parametros", "Parâmetros", "Comissão, limites de agenda, prazos e preços."),
+      ("/admin/financeiro/video", "Custo do vídeo", "Minutos de vídeo consumidos e custo estimado do mês."),
+    ] %}
+  {% elif eh_profissional %}
+    {% set funcionalidades = [
+      ("/profissional/agenda", "Minha agenda", "Janelas de atendimento e bloqueios."),
+      ("/profissional/perfil", "Meu perfil", "Registro no conselho, apresentação e valor da sessão."),
+      ("/profissional/especialidades", "Especialidades", "Até cinco, em ordem de prioridade."),
+      ("/profissional/financeiro", "Recebimentos", "Extrato do que você recebeu e vai receber."),
+      ("/profissional/simulador", "Simulador", "Quanto sobra de cada sessão depois das taxas."),
+    ] %}
+  {% else %}
+    {% set funcionalidades = [
+      ("/paciente/sintomas", "Marcar sessão", "Conte como se sente e veja quem pode ajudar."),
+      ("/paciente/profissionais", "Profissionais", "Os profissionais indicados para você."),
+      ("/paciente/dependentes", "Meus dependentes", "Menores de idade sob sua responsabilidade."),
+    ] %}
+  {% endif %}
+  <nav aria-label="Funcionalidades" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for href, rotulo, descricao in funcionalidades %}
+    <a href="{{ href }}"
+       class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition
+              hover:border-teal-300 hover:shadow focus:outline-none focus:ring-2 focus:ring-teal-600">
+      <span class="font-semibold text-slate-900">{{ rotulo }}</span>
+      <span class="mt-1 block text-sm text-slate-600">{{ descricao }}</span>
+    </a>
+    {% endfor %}
+  </nav>
 
   {% if alertas_risco %}
   <section role="alert" aria-labelledby="titulo-alertas-risco"
@@ -120,6 +134,8 @@
   </ul>
   {% endif %}
 
+  {# A equipe administrativa não atende: as listas de sessões são de quem atende ou é atendido. #}
+  {% if not eh_admin %}
   <h2 class="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">
     Próximas sessões
   </h2>
@@ -249,6 +265,7 @@
     </li>
     {% endfor %}
   </ul>
+  {% endif %}
   {% endif %}
 </section>
 {% endblock %}

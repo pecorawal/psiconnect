@@ -68,6 +68,7 @@ def montar(templates: Jinja2Templates) -> APIRouter:
             contexto={
                 "titulo": "Seu painel",
                 "eh_profissional": eh_profissional,
+                "eh_admin": usuario.papel is Papel.ADMIN,
                 "proximos": proximos,
                 "realizados": realizados,
                 "sessoes": sessoes,
