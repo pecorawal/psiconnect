@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import Settings, get_settings
+from app.core.deps import Config
 from app.db.sessao import get_db
 
 router = APIRouter(tags=["saude"], include_in_schema=False)
@@ -28,7 +28,7 @@ EXTENSOES_OBRIGATORIAS = ("vector", "btree_gist", "pgcrypto")
 
 
 @router.get("/healthz")
-async def healthz(settings: Annotated[Settings, Depends(get_settings)]) -> dict[str, Any]:
+async def healthz(settings: Config) -> dict[str, Any]:
     return {"status": "ok", "app": settings.app_nome, "ambiente": settings.app_env.value}
 
 

@@ -20,7 +20,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
   ser pública; o seed cria o bucket fora de produção.
-- Suíte completa verde (434 testes) com Postgres e MinIO locais; `ruff` e
+- Suíte completa verde (440 testes) com Postgres e MinIO locais; `ruff` e
   `mypy --strict` limpos.
 - `make app-up` roda app + worker também no podman (`Containerfile`, serviços
   `app`/`worker` no profile `app` do compose); `make dev` segue para o dia a dia.
@@ -35,7 +35,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | ~~E6~~ | ~~Fechar os 2 incidentes do GitGuardian como *false positive* (39875415, 39875416)~~ ✅ | P1 | Resolvidos no painel em 2026-11-10 (`docker-compose.yml:12` e `scripts/gerar_env.py:68`, ambos falsos positivos) |
 | E2 | Rotacionar qualquer valor que tenha ido para o histórico do git antes do `852fe8c` | P1 | Eram só valores de dev/CI, mas continuam no histórico. O `make env` nunca sobrescreve: para gerar novos, apague a linha da chave no `.env` e rode de novo (a senha do Postgres exige recriar o volume) |
 | ~~E3~~ | ~~Ligar "Allow GitHub Actions to create and approve pull requests" em Settings → Actions → General~~ ✅ | P1 | Ligada em 2026-11-09 |
-| E5 | Testes de SSE flaky no CI (`TestStreamDeEventos`: `test_primeiro_evento_traz_o_estado_de_espera`, `test_manda_keepalive_no_silencio`) | P1 | `TimeoutError` de 10 s com o stream preso no `BaseHTTPMiddleware` do Starlette (run 42693444457); passaram localmente e no re-run. Suspeita: `request.is_disconnected()`/`ASGITransport` atrás do middleware |
+| ~~E5~~ | ~~Testes de SSE flaky no CI (`TestStreamDeEventos`)~~ ✅ | P1 | Duas causas, ambas só nos testes. (1) Dependências síncronas rodavam numa thread do anyio presa a um laço de eventos já fechado: agora são todas `async` e `tests/web/test_dependencias.py` impede a volta. (2) Pela pilha ASGI inteira, com cobertura, a primeira consulta da requisição de stream não chegava ao Postgres (causa exata não isolada; a `main` passava, era cumulativo). A lógica do stream saiu para `transmitir_estado` e é testada direto em `tests/unit/test_stream_lobby.py`; pelo HTTP ficaram só 401 e 404 |
 | ~~E4~~ | ~~Atualizar o bloco `readme-tree` (falta `scripts/gerar_env.py`)~~ ✅ | P2 | O workflow regenera sozinho no próximo push em `main` |
 
 ## Segurança e compliance
