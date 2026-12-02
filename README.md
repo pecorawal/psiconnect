@@ -316,6 +316,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   │   └── tabela_usuarios.html
 │   │   ├── profissional
 │   │   │   ├── agenda.html
+│   │   │   ├── cancelar.html
 │   │   │   ├── especialidades.html
 │   │   │   ├── financeiro.html
 │   │   │   ├── perfil.html
@@ -448,6 +449,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_transcricao_profissional.py
 └── tree.bak
 
-67 directories, 278 files
+67 directories, 279 files
 ```
 <!-- readme-tree end -->
