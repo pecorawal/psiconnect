@@ -9,13 +9,14 @@ aqui e atualize a fase correspondente no roadmap no mesmo commit.
 Legenda de prioridade: **P0** bloqueia produção ou é risco · **P1** próximo a
 fazer · **P2** depois · **⛔** bloqueado por algo externo.
 
-## Estado em 2026-12-01
+## Estado em 2026-12-02
 
-- `dev` e `main` sincronizados com o `origin`. PRs #1 a #7 (dev → main)
+- `dev` e `main` sincronizados com o `origin`. PRs #1 a #10 (dev → main)
   mergeados; o #4 levou S1 (alerta de risco), N1 (e-mail SMTP) e o
   `make app-up`, o #5 os lembretes (N2), o #6 a política de cancelamento (N5),
-  o #7 a transcrição obrigatória com aceite dos dois (S2). Cancelamento pelo
-  profissional (N6) na `dev`.
+  o #7 a transcrição obrigatória com aceite dos dois (S2); do #8 ao #10, o
+  cancelamento pelo profissional (N6), os testes de SSE estáveis (E5) e o
+  destino do admin depois do login.
 - Ambiente remontado num PC novo (Fedora, podman). Dependências agora fixadas
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
