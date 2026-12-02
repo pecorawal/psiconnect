@@ -146,22 +146,23 @@ def definicoes(s: Settings) -> list[Definicao]:
         ),
         Definicao(
             ChaveParametro.IA_PRECO_ENTRADA_USD_1M,
-            0.28,
+            0.3,
             "decimal",
-            "Preço da IA por milhão de tokens de entrada, em dólar. Confira na "
-            "tabela do provedor; o saldo lido da conta mostra o gasto real.",
+            "Preço de reserva da IA por milhão de tokens de entrada, em dólar: só "
+            "vale para modelo cuja tabela o provider não conhece (a do DeepSeek "
+            "está no código). O saldo lido da conta mostra o gasto real.",
         ),
         Definicao(
             ChaveParametro.IA_PRECO_ENTRADA_CACHE_USD_1M,
-            0.028,
+            0.006,
             "decimal",
-            "Preço por milhão de tokens de entrada servidos do cache do provedor.",
+            "Preço de reserva por milhão de tokens de entrada servidos do cache.",
         ),
         Definicao(
             ChaveParametro.IA_PRECO_SAIDA_USD_1M,
-            0.42,
+            1.2,
             "decimal",
-            "Preço da IA por milhão de tokens gerados (saída), em dólar.",
+            "Preço de reserva por milhão de tokens gerados (saída), em dólar.",
         ),
         Definicao(
             ChaveParametro.IA_ORCAMENTO_MENSAL_USD,

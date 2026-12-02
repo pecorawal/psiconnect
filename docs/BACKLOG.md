@@ -21,7 +21,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
   ser pública; o seed cria o bucket fora de produção.
-- Suíte completa verde (500 testes) com Postgres e MinIO locais; `ruff` e
+- Suíte completa verde (507 testes) com Postgres e MinIO locais; `ruff` e
   `mypy --strict` limpos.
 - `make app-up` roda app + worker também no podman (`Containerfile`, serviços
   `app`/`worker` no profile `app` do compose); `make dev` segue para o dia a dia.
@@ -89,8 +89,9 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | ~~O1~~ | ~~Métrica em toda rota, Prometheus + Grafana em containers, dashboard de performance~~ ✅ | P1 | [ADR 0016](adr/0016-observabilidade-e-custos.md); `make observabilidade-up` |
 | ~~O2~~ | ~~Custos do mês: IA (por sessão), vídeo, banco e arquivos, com tela no admin~~ ✅ | P1 | `/admin/financeiro/custos` e painel "Custos" no Grafana |
 | ~~O3~~ | ~~IA de teste com os créditos do DeepSeek, orçamento mensal e saldo da conta~~ ✅ | P1 | `make ia-testar`; só dado sintético |
-| O4 | Conferir os preços de IA e de armazenamento com as tabelas dos provedores | P1 | Os padrões do seed são estimativas; o saldo da conta mostra o real |
-| O5 | Alertas (worker parado, orçamento de IA em 80%, erro 5xx) | P2 | Regras no Prometheus ou alertas do Grafana |
+| O4 | ~~Preços de IA conferidos com a tabela do DeepSeek~~ ✅ (por modelo e horário de pico, no provider); **falta** o preço de armazenamento, que depende de onde vai a hospedagem | P1 | Banco e arquivos seguem com estimativa em Parâmetros |
+| ~~O5~~ | ~~Alertas (app fora, worker parado, 5xx, latência, orçamento de IA em 80%, saldo de IA baixo, franquia de vídeo)~~ ✅ | P2 | `observabilidade/alertas.yml`, painel "Alertas ativos" no Grafana |
+| O6 | Canal de notificação dos alertas (e-mail, Telegram, WhatsApp...) | P2 | Hoje os alertas só aparecem no Grafana e em `127.0.0.1:9095/alerts` |
 
 ## Fase 2 — pagamentos (⛔ parado, ver roadmap)
 

@@ -8,9 +8,11 @@ ao real.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from decimal import Decimal
 
 from app.providers.base import MensagemIA, RespostaIA
+from app.services.regras.custo_ia import PrecoModelo
 
 
 def _tokens(texto: str) -> int:
@@ -39,4 +41,7 @@ class FakeIAProvider:
         )
 
     async def saldo_usd(self) -> Decimal | None:
+        return None
+
+    def preco(self, modelo: str, quando: datetime) -> PrecoModelo | None:
         return None

@@ -51,5 +51,11 @@ O orçamento do projeto é curto. O dono do produto pediu, em 2026-12-02:
 - `make ia-testar` faz uma chamada curta e mostra tokens, custo e saldo.
 - Os contadores de tokens do app zeram quando ele reinicia; o total do mês que
   vale é o de `uso_ia`, publicado pelo worker.
-- Preços de IA e de armazenamento precisam ser conferidos com a tabela de cada
-  provedor; os padrões do seed são estimativas.
+- **Preço de IA por modelo e horário**: o provider conhece a própria tabela
+  (`PRECOS_PICO` do DeepSeek, conferida em 2026-12-02; fora do pico custa a
+  metade). Os parâmetros `ia.preco_*` são só a reserva para modelo
+  desconhecido. Preço de armazenamento continua estimativa até se decidir a
+  hospedagem.
+- Regras de alerta em `observabilidade/alertas.yml` (validadas com
+  `promtool`), visíveis no painel "Alertas ativos". Um teste garante que
+  alertas e dashboard só citam métricas que existem no código.
