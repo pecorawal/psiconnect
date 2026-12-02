@@ -406,7 +406,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── 0014-politica-de-cancelamento-e-falta.md
 │   │   ├── 0015-consentimento-do-profissional-na-transcricao.md
 │   │   ├── 0016-observabilidade-e-custos.md
-│   │   └── 0017-embeddings-openai-1536.md
+│   │   ├── 0017-embeddings-openai-1536.md
+│   │   └── 0018-prontuario-eletronico.md
 │   ├── assets
 │   │   ├── mindmap.txt
 │   │   └── sistema-atendimento-agendamento.png
@@ -479,6 +480,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── __init__.py
 │       ├── test_admin.py
 │       ├── test_auth.py
+│       ├── test_avaliacao.py
 │       ├── test_cancelamento.py
 │       ├── test_dependencias.py
 │       ├── test_entrada.py
@@ -492,6 +494,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_transcricao_profissional.py
 └── tree.bak
 
-75 directories, 314 files
+75 directories, 316 files
 ```
 <!-- readme-tree end -->
