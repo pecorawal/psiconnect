@@ -46,7 +46,7 @@ ULTIMO_CICLO = Gauge(
 
 CUSTO_MES_USD = Gauge(
     "psiconnect_custo_mes_usd",
-    "Custo estimado do mês corrente, por categoria (ia, video, banco, arquivos).",
+    "Custo estimado do mês corrente, por categoria (infra, ia, video, banco, arquivos).",
     ["categoria"],
     registry=REGISTRO,
 )
@@ -77,6 +77,16 @@ VIDEO_MINUTOS_MES = Gauge(
 VIDEO_FRANQUIA = Gauge(
     "psiconnect_video_franquia_minutos", "Franquia mensal do provedor.", registry=REGISTRO
 )
+DISCO_BYTES = Gauge(
+    "psiconnect_disco_capacidade_bytes",
+    "Capacidade do disco da VPS (parâmetro infra.disco_vps_gb; 0 = não informado).",
+    registry=REGISTRO,
+)
+OCUPADO_BYTES = Gauge(
+    "psiconnect_disco_ocupado_bytes",
+    "Banco + arquivos: o que cresce com o uso da plataforma.",
+    registry=REGISTRO,
+)
 IA_GASTO_MES = Gauge(
     "psiconnect_ia_gasto_mes_usd", "Gasto estimado com IA no mês.", registry=REGISTRO
 )
@@ -105,6 +115,8 @@ def publicar_custos(relatorio: RelatorioCustos) -> None:
         CUSTO_MES_USD.labels(categoria).set(float(valor))
     COTACAO.set(float(relatorio.cotacao_usd_brl))
     BANCO_BYTES.set(relatorio.banco_bytes)
+    DISCO_BYTES.set(relatorio.disco_bytes)
+    OCUPADO_BYTES.set(relatorio.ocupado_bytes)
     TABELA_BYTES.clear()
     for tabela, tamanho in relatorio.tabelas_bytes.items():
         TABELA_BYTES.labels(tabela).set(tamanho)

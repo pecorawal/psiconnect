@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import RedirectResponse
@@ -205,7 +206,14 @@ def montar(templates: Jinja2Templates) -> APIRouter:
 
         # R11 — avaliação pendente bloqueia MARCAR nova sessão, e só isso.
         # Nunca bloqueia sair, pedir suporte ou acessar os próprios dados.
-        await AvaliacaoService(sessao).exigir_avaliacoes_em_dia(paciente.usuario_id)
+        # Em vez de uma página de erro, leva direto ao formulário da avaliação,
+        # que depois devolve a pessoa para esta mesma marcação.
+        pendente = await AvaliacaoService(sessao).pendente_do_paciente(paciente.usuario_id)
+        if pendente is not None:
+            voltar = quote(f"/paciente/agendar/{profissional_id}", safe="")
+            return RedirectResponse(
+                f"/avaliacao/{pendente.id}?antes_de_marcar=1&voltar={voltar}", status_code=303
+            )
 
         servico = AgendamentoService(sessao, ParametrosService(sessao, settings))
         async with UnitOfWork(sessao):

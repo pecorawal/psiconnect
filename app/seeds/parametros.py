@@ -145,6 +145,20 @@ def definicoes(s: Settings) -> list[Definicao]:
             "Atualize quando a diferença ficar relevante.",
         ),
         Definicao(
+            ChaveParametro.INFRA_CUSTO_VPS_MENSAL_BRL,
+            0,
+            "decimal",
+            "Mensalidade da VPS onde rodam os containers (app, worker, banco, "
+            "MinIO, Prometheus, Grafana), em reais. Entra nos custos como 'infra'.",
+        ),
+        Definicao(
+            ChaveParametro.INFRA_DISCO_GB,
+            0,
+            "int",
+            "Tamanho do disco da VPS, em GB. Com ele, o painel mostra quanto banco "
+            "e arquivos já ocupam. Zero = não informado.",
+        ),
+        Definicao(
             ChaveParametro.IA_PRECO_ENTRADA_USD_1M,
             0.3,
             "decimal",
@@ -173,9 +187,11 @@ def definicoes(s: Settings) -> list[Definicao]:
         ),
         Definicao(
             ChaveParametro.ARMAZ_PRECO_GB_BANCO_USD,
-            0.125,
+            0,
             "decimal",
-            "Custo mensal estimado por GB do banco de dados gerenciado, em dólar.",
+            "Custo mensal por GB do banco de dados, em dólar. Zero enquanto a "
+            "hospedagem é a VPS própria (o disco entra no custo fixo da VPS); "
+            "preencher se o banco for para um serviço gerenciado.",
         ),
         Definicao(
             ChaveParametro.ARMAZ_PRECO_GB_OBJETOS_USD,

@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": {
     "from": "now-6h",
@@ -942,7 +942,7 @@
     {
       "id": 22,
       "type": "timeseries",
-      "title": "Banco de dados",
+      "title": "Banco, arquivos e disco da VPS",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -956,6 +956,24 @@
           "expr": "psiconnect_banco_bytes",
           "legendFormat": "banco inteiro",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "psiconnect_disco_ocupado_bytes",
+          "legendFormat": "banco + arquivos",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "psiconnect_disco_capacidade_bytes > 0",
+          "legendFormat": "disco da VPS",
+          "refId": "C"
         }
       ],
       "gridPos": {

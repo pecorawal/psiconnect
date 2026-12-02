@@ -51,8 +51,13 @@ de "aceitou os termos".
   → **A transcrição não é prontuário.** O prontuário é responsabilidade do
   profissional. Ver [ADR 0003](adr/0003-sem-gravacao-apenas-transcricao.md).
 
-**[JURÍDICO]** Se o produto passar a oferecer prontuário eletrônico, retenção,
-exportação e responsabilidade mudam — exige nova ADR e revisão jurídica.
+**[JURÍDICO]** O produto **vai** oferecer prontuário eletrônico
+([ADR 0018](adr/0018-prontuario-eletronico.md)): rascunho gerado por IA a
+partir da transcrição, revisado e confirmado pelo psicólogo. A transcrição
+continua não sendo prontuário; o documento confirmado é. Retenção (5 anos,
+independente da revogação do consentimento da transcrição), exportação,
+responsabilidade técnica sobre conteúdo sugerido por IA e o uso do DeepSeek
+(fora do Brasil) entram no parecer S6.
 
 ## Decisões técnicas já tomadas
 

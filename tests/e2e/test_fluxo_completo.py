@@ -362,8 +362,12 @@ class TestFluxoCompleto:
                 data={"inicio": inicios[0], "especialidade_id": esp_ids[0]},
                 headers=headers_pac,
             )
-            assert r.status_code == 422
-            assert "Avalie sua última sessão" in r.text
+            # Em vez de uma página de erro, vai direto ao formulário da
+            # avaliação, que depois devolve à marcação interrompida.
+            assert r.status_code == 303
+            assert r.headers["location"].startswith(
+                f"/avaliacao/{agendamento_id}?antes_de_marcar=1"
+            )
 
             # ...mas continua podendo sair e ver os próprios dados. Bloquear
             # isso prenderia a pessoa no produto e violaria o art. 18 da LGPD.

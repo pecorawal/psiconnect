@@ -108,6 +108,34 @@
   </ul>
   {% endif %}
 
+  {% if request.query_params.get("avaliada") %}
+  <p role="status" class="mt-6 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900">
+    Obrigado! Sua avaliação foi registrada.
+  </p>
+  {% endif %}
+
+  {% if pendentes_avaliacao %}
+  <section aria-labelledby="titulo-avaliacoes" class="mt-8 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
+    <h2 id="titulo-avaliacoes" class="text-base font-semibold text-amber-900">
+      {{ "Avaliação pendente" if pendentes_avaliacao|length == 1 else pendentes_avaliacao|length ~ " avaliações pendentes" }}
+    </h2>
+    <p class="mt-1 text-sm text-amber-800">
+      Para marcar uma nova sessão, avalie as que já aconteceram. Leva menos de um minuto cada.
+    </p>
+    <ul class="mt-3 space-y-2">
+      {% for a in pendentes_avaliacao %}
+      <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-2 text-sm">
+        <span class="text-slate-700">
+          {{ a.inicio_utc | data_br }} às {{ a.inicio_utc | hora_br }} · {{ a.profissional.nome_exibicao }}
+        </span>
+        <a href="/avaliacao/{{ a.id }}"
+           class="rounded-lg bg-teal-700 px-3 py-1.5 font-medium text-white hover:bg-teal-800">Avaliar</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   {% if creditos %}
   <h2 class="mt-10 text-sm font-semibold uppercase tracking-wide text-slate-500">
     Suas sessões contratadas
@@ -261,7 +289,11 @@
         </span>
       </span>
       {% if not eh_profissional %}
-      <a href="/avaliacao/{{ a.id }}" class="text-teal-700 hover:underline">Avaliar</a>
+        {% if a.id in ids_pendentes %}
+        <a href="/avaliacao/{{ a.id }}" class="text-teal-700 hover:underline">Avaliar</a>
+        {% else %}
+        <span class="text-xs text-slate-400">avaliada</span>
+        {% endif %}
       {% endif %}
     </li>
     {% endfor %}

@@ -153,7 +153,7 @@ class TestRelatorioDeCustos:
         assert relatorio.banco_bytes > 0
         assert relatorio.objetos is not None
         assert relatorio.objetos.bytes_por_tipo == {"fotos": 2048, "documentos": 1024}
-        assert set(relatorio.custo_usd) == {"ia", "video", "banco", "arquivos"}
+        assert set(relatorio.custo_usd) == {"infra", "ia", "video", "banco", "arquivos"}
         assert relatorio.total_usd == sum(relatorio.custo_usd.values())
 
         metricas_worker.publicar_custos(relatorio)

@@ -48,3 +48,9 @@ groups:
         labels: {severidade: media}
         annotations:
           resumo: "Minutos de vídeo do mês em {{ $value | humanizePercentage }} da franquia."
+
+      - alert: DiscoVPS80
+        expr: psiconnect_disco_capacidade_bytes > 0 and psiconnect_disco_ocupado_bytes / psiconnect_disco_capacidade_bytes >= 0.8
+        labels: {severidade: alta}
+        annotations:
+          resumo: "Banco e arquivos ocupam {{ $value | humanizePercentage }} do disco da VPS."

@@ -10,6 +10,7 @@ from app.core.deps import DbSession, UsuarioAtual
 from app.core.templating import responder
 from app.core.tempo import agora_utc
 from app.models import Agendamento, Papel, Sessao, StatusAgendamento
+from app.services.avaliacao_service import AvaliacaoService
 from app.services.cancelamento_service import CancelamentoService
 from app.services.credito_service import CreditoService
 from app.services.protocolo_risco_service import ProtocoloRiscoService
@@ -61,6 +62,13 @@ def montar(templates: Jinja2Templates) -> APIRouter:
             .all()
         )
 
+        # Paciente: o que falta avaliar (some da lista assim que avaliado).
+        pendentes_avaliacao = (
+            await AvaliacaoService(sessao).pendentes_do_paciente(usuario.id)
+            if usuario.papel is Papel.PACIENTE
+            else []
+        )
+
         return responder(
             request,
             templates,
@@ -71,6 +79,8 @@ def montar(templates: Jinja2Templates) -> APIRouter:
                 "eh_admin": usuario.papel is Papel.ADMIN,
                 "proximos": proximos,
                 "realizados": realizados,
+                "pendentes_avaliacao": pendentes_avaliacao,
+                "ids_pendentes": {a.id for a in pendentes_avaliacao},
                 "sessoes": sessoes,
                 # Saldo de pacote: sem isto o paciente não sabe que já tem
                 # sessões pagas e acaba comprando de novo.
