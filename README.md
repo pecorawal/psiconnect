@@ -434,12 +434,14 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── test_permissoes.py
 │   │   ├── test_regras.py
 │   │   ├── test_sse.py
+│   │   ├── test_stream_lobby.py
 │   │   └── test_tempo.py
 │   └── web
 │       ├── __init__.py
 │       ├── test_admin.py
 │       ├── test_auth.py
 │       ├── test_cancelamento.py
+│       ├── test_dependencias.py
 │       ├── test_profissional.py
 │       ├── test_protocolo_risco.py
 │       ├── test_pwa.py
@@ -449,6 +451,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_transcricao_profissional.py
 └── tree.bak
 
-67 directories, 279 files
+67 directories, 281 files
 ```
 <!-- readme-tree end -->
