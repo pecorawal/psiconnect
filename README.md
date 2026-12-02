@@ -412,6 +412,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   └── sistema-atendimento-agendamento.png
 │   └── ideias.md
 ├── observabilidade
+│   ├── alertas.yml
 │   ├── grafana
 │   │   ├── dashboards
 │   │   │   └── psiconnect.json
@@ -467,6 +468,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── test_cancelamento.py
 │   │   ├── test_custo_ia.py
 │   │   ├── test_dinheiro.py
+│   │   ├── test_observabilidade.py
 │   │   ├── test_permissoes.py
 │   │   ├── test_regras.py
 │   │   ├── test_sse.py
@@ -490,6 +492,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_transcricao_profissional.py
 └── tree.bak
 
-75 directories, 312 files
+75 directories, 314 files
 ```
 <!-- readme-tree end -->
