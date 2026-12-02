@@ -135,7 +135,8 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── 0005_foto_como_chave_de_objeto.py
 │       ├── 0006_eventos_webhook.py
 │       ├── 0007_consentimento_do_profissional_na_transcricao.py
-│       └── 0008_uso_do_video_por_sessao.py
+│       ├── 0008_uso_do_video_por_sessao.py
+│       └── 0009_uso_de_ia.py
 ├── alembic.ini
 ├── app
 │   ├── __init__.py
@@ -155,6 +156,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── dinheiro.py
 │   │   ├── erros.py
 │   │   ├── logging.py
+│   │   ├── metricas.py
 │   │   ├── permissoes.py
 │   │   ├── seguranca.py
 │   │   ├── sessao_web.py
@@ -166,12 +168,16 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── base.py
 │   │   ├── mixins.py
 │   │   └── sessao.py
+│   ├── ferramentas
+│   │   ├── __init__.py
+│   │   └── testar_ia.py
 │   ├── main.py
 │   ├── models
 │   │   ├── __init__.py
 │   │   ├── agenda.py
 │   │   ├── autorizacao.py
 │   │   ├── enums.py
+│   │   ├── ia.py
 │   │   ├── lgpd.py
 │   │   ├── operacional.py
 │   │   ├── pagamento.py
@@ -190,6 +196,10 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── base.py
 │   │   ├── embeddings
 │   │   │   └── __init__.py
+│   │   ├── ia
+│   │   │   ├── __init__.py
+│   │   │   ├── deepseek.py
+│   │   │   └── fake.py
 │   │   ├── notafiscal
 │   │   │   └── __init__.py
 │   │   ├── notificacao
@@ -230,8 +240,10 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── cancelamento_service.py
 │   │   ├── checkout_service.py
 │   │   ├── credito_service.py
+│   │   ├── custos_service.py
 │   │   ├── disponibilidade_service.py
 │   │   ├── financeiro_service.py
+│   │   ├── ia_service.py
 │   │   ├── matching_service.py
 │   │   ├── notificacao_service.py
 │   │   ├── parametros_service.py
@@ -240,6 +252,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── regras
 │   │   │   ├── __init__.py
 │   │   │   ├── cancelamento.py
+│   │   │   ├── custo_ia.py
 │   │   │   ├── limites.py
 │   │   │   ├── precificacao.py
 │   │   │   ├── slots.py
@@ -271,6 +284,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   ├── templates
 │   │   ├── admin
 │   │   │   ├── base_admin.html
+│   │   │   ├── custos.html
 │   │   │   ├── papeis.html
 │   │   │   ├── parametros.html
 │   │   │   ├── profissionais.html
@@ -360,6 +374,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── __init__.py
 │       ├── __main__.py
 │       ├── agenda.py
+│       ├── metricas.py
 │       ├── outbox.py
 │       └── video.py
 ├── docker-compose.yml
@@ -389,11 +404,23 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── 0012-pwa-sem-cache-de-dado-clinico.md
 │   │   ├── 0013-email-texto-puro-sem-dado-clinico.md
 │   │   ├── 0014-politica-de-cancelamento-e-falta.md
-│   │   └── 0015-consentimento-do-profissional-na-transcricao.md
+│   │   ├── 0015-consentimento-do-profissional-na-transcricao.md
+│   │   ├── 0016-observabilidade-e-custos.md
+│   │   └── 0017-embeddings-openai-1536.md
 │   ├── assets
 │   │   ├── mindmap.txt
 │   │   └── sistema-atendimento-agendamento.png
 │   └── ideias.md
+├── observabilidade
+│   ├── grafana
+│   │   ├── dashboards
+│   │   │   └── psiconnect.json
+│   │   └── provisioning
+│   │       ├── dashboards
+│   │       │   └── psiconnect.yml
+│   │       └── datasources
+│   │           └── prometheus.yml
+│   └── prometheus.yml
 ├── pyproject.toml
 ├── requirements.txt
 ├── scripts
@@ -409,6 +436,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   ├── conftest.py
 │   ├── contratos
 │   │   ├── __init__.py
+│   │   ├── test_ia.py
 │   │   ├── test_notificacao.py
 │   │   ├── test_pagamento.py
 │   │   └── test_video.py
@@ -428,6 +456,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   │   ├── test_cancelamento.py
 │   │   ├── test_credito_service.py
 │   │   ├── test_financeiro_service.py
+│   │   ├── test_ia_e_custos.py
 │   │   ├── test_protocolo_risco.py
 │   │   ├── test_publicar_termos.py
 │   │   ├── test_responsavel.py
@@ -436,6 +465,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │   ├── unit
 │   │   ├── __init__.py
 │   │   ├── test_cancelamento.py
+│   │   ├── test_custo_ia.py
 │   │   ├── test_dinheiro.py
 │   │   ├── test_permissoes.py
 │   │   ├── test_regras.py
@@ -450,6 +480,7 @@ pelo **188**; em emergência, **192** (SAMU).
 │       ├── test_cancelamento.py
 │       ├── test_dependencias.py
 │       ├── test_entrada.py
+│       ├── test_metricas.py
 │       ├── test_profissional.py
 │       ├── test_protocolo_risco.py
 │       ├── test_pwa.py
@@ -459,6 +490,6 @@ pelo **188**; em emergência, **192** (SAMU).
 │       └── test_transcricao_profissional.py
 └── tree.bak
 
-67 directories, 289 files
+75 directories, 312 files
 ```
 <!-- readme-tree end -->
