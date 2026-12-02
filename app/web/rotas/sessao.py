@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request, Response
@@ -19,7 +19,7 @@ from app.core.templating import responder
 from app.db.sessao import UnitOfWork
 from app.models import Papel, Sessao, TipoTermo, Usuario
 from app.services.parametros_service import ParametrosService
-from app.services.sessao_service import SessaoService
+from app.services.sessao_service import EstadoLobby, SessaoService
 from app.services.termos_service import TermosService
 
 log = get_logger(__name__)
@@ -35,6 +35,68 @@ INTERVALO_KEEPALIVE_S = 15.0
 DURACAO_MAXIMA_STREAM_S = 900.0
 #: Quanto o navegador espera antes de tentar reconectar.
 RETRY_CLIENTE_MS = 3000
+
+
+async def transmitir_estado(
+    estado_inicial: EstadoLobby,
+    *,
+    renderizar: Callable[[EstadoLobby], str],
+    ler_estado: Callable[[], Awaitable[EstadoLobby]],
+    liberar_conexao: Callable[[], Awaitable[None]],
+    desconectou: Callable[[], Awaitable[bool]],
+    url_sala: str,
+    rotulo: str,
+) -> AsyncIterator[str]:
+    """O stream do lobby, sem nada de HTTP nem de banco.
+
+    A rota entrega as leituras e a renderização como funções; aqui fica só a
+    lógica do protocolo (evento só quando o estado muda, keep-alive no
+    silêncio, ``entrar`` quando liberado, teto de vida). Separado assim, ela é
+    testada direto, sem a pilha ASGI que pendurava os testes no CI (E5).
+    """
+    estado_atual = estado_inicial
+    ultimo_fragmento = ""
+    ultimo_envio = time.monotonic()
+    limite = time.monotonic() + DURACAO_MAXIMA_STREAM_S
+
+    try:
+        while True:
+            fragmento = renderizar(estado_atual)
+            if fragmento != ultimo_fragmento:
+                yield formatar_evento(fragmento, evento="estado", retry_ms=RETRY_CLIENTE_MS)
+                ultimo_fragmento = fragmento
+                ultimo_envio = time.monotonic()
+
+            if estado_atual.pode_entrar:
+                yield formatar_evento(url_sala, evento="entrar")
+                return
+
+            if time.monotonic() >= limite:
+                return
+
+            # Devolve a conexão ao pool durante a espera. Um paciente pode
+            # ficar 20 minutos no lobby; segurar uma conexão por pessoa
+            # esgotaria o pool muito antes do volume que a plataforma precisa
+            # aguentar.
+            await liberar_conexao()
+            await asyncio.sleep(INTERVALO_SSE_S)
+
+            if await desconectou():
+                return
+
+            if time.monotonic() - ultimo_envio >= INTERVALO_KEEPALIVE_S:
+                yield KEEPALIVE
+                ultimo_envio = time.monotonic()
+
+            estado_atual = await ler_estado()
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        # O stream já começou: não há como devolver um status de erro. Encerrar
+        # é o menos ruim — o cliente reconecta e, se o problema persistir,
+        # recebe o erro na abertura da próxima conexão.
+        log.exception("sessao.sse_interrompido", agendamento_id=rotulo)
+        return
 
 
 def _aceitou(sessao_atendimento: Sessao, usuario: Usuario) -> bool:
@@ -203,55 +265,25 @@ def montar(templates: Jinja2Templates) -> APIRouter:
         if usuario in sessao:
             sessao.expunge(usuario)
 
-        async def transmitir() -> AsyncIterator[str]:
-            estado_atual = estado_inicial
-            ultimo_fragmento = ""
-            ultimo_envio = time.monotonic()
-            limite = time.monotonic() + DURACAO_MAXIMA_STREAM_S
+        async def ler_estado() -> EstadoLobby:
+            atual = await servico.buscar_por_agendamento(agendamento_id, usuario)
+            return await servico.estado_lobby(atual, usuario)
 
-            try:
-                while True:
-                    fragmento = template_estado.render(
-                        {"estado": estado_atual, "agendamento_id": agendamento_id}
-                    )
-                    if fragmento != ultimo_fragmento:
-                        yield formatar_evento(fragmento, evento="estado", retry_ms=RETRY_CLIENTE_MS)
-                        ultimo_fragmento = fragmento
-                        ultimo_envio = time.monotonic()
+        def renderizar(estado_atual: EstadoLobby) -> str:
+            return template_estado.render(
+                {"estado": estado_atual, "agendamento_id": agendamento_id}
+            )
 
-                    if estado_atual.pode_entrar:
-                        yield formatar_evento(url_sala, evento="entrar")
-                        return
-
-                    if time.monotonic() >= limite:
-                        return
-
-                    # Devolve a conexão ao pool durante a espera. Um paciente
-                    # pode ficar 20 minutos no lobby; segurar uma conexão por
-                    # pessoa esgotaria o pool muito antes do volume que a
-                    # plataforma precisa aguentar.
-                    await sessao.rollback()
-                    await asyncio.sleep(INTERVALO_SSE_S)
-
-                    if await request.is_disconnected():
-                        return
-
-                    if time.monotonic() - ultimo_envio >= INTERVALO_KEEPALIVE_S:
-                        yield KEEPALIVE
-                        ultimo_envio = time.monotonic()
-
-                    atual = await servico.buscar_por_agendamento(agendamento_id, usuario)
-                    estado_atual = await servico.estado_lobby(atual, usuario)
-            except asyncio.CancelledError:
-                raise
-            except Exception:
-                # O stream já começou: não há como devolver um status de erro.
-                # Encerrar é o menos ruim — o cliente reconecta e, se o problema
-                # persistir, recebe o erro na abertura da próxima conexão.
-                log.exception("sessao.sse_interrompido", agendamento_id=str(agendamento_id))
-                return
-
-        return StreamingResponse(transmitir(), media_type=MEDIA_TYPE, headers=CABECALHOS)
+        stream = transmitir_estado(
+            estado_inicial,
+            renderizar=renderizar,
+            ler_estado=ler_estado,
+            liberar_conexao=sessao.rollback,
+            desconectou=request.is_disconnected,
+            url_sala=url_sala,
+            rotulo=str(agendamento_id),
+        )
+        return StreamingResponse(stream, media_type=MEDIA_TYPE, headers=CABECALHOS)
 
     @router.post("/{agendamento_id}/admitir", name="sessao_admitir")
     async def admitir(

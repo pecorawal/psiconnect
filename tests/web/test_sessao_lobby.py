@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -14,7 +12,6 @@ from app.core.sessao_web import COOKIE_CSRF, COOKIE_SESSAO, assinar_token
 from app.core.tempo import agora_utc
 from app.models import Agendamento, PerfilPaciente, PerfilProfissional, Sessao, StatusSessao
 from app.services.auth_service import AuthService, ContextoRequisicao
-from app.web.rotas import sessao as rotas_sessao
 from tests import fabricas as f
 
 pytestmark = [pytest.mark.web, pytest.mark.db]
@@ -64,32 +61,6 @@ async def cenario(
     return profissional, paciente, agendamento, atendimento
 
 
-async def ler_stream(c: AsyncClient, url: str, *, limite_s: float = 10.0) -> str:
-    """Consome o stream inteiro e devolve o texto bruto.
-
-    Nada de ler o começo e desistir: o ``ASGITransport`` do httpx junta o corpo
-    todo antes de entregar (``ASGIResponseStream`` faz ``b"".join``), então um
-    stream que não termina simplesmente pendura. Por isso a fixture abaixo dá um
-    teto curto de vida ao stream — é o mesmo caminho de código que, em produção,
-    fecha a conexão de 15 em 15 minutos para o EventSource reconectar.
-    """
-    async with asyncio.timeout(limite_s):
-        r = await c.get(url)
-    assert r.status_code == 200, r.status_code
-    assert r.headers["content-type"].startswith("text/event-stream")
-    assert r.headers["cache-control"] == "no-store"
-    # nginx bufferizando um SSE é o mesmo que não ter SSE.
-    assert r.headers["x-accel-buffering"] == "no"
-    return r.text
-
-
-@pytest.fixture(autouse=True)
-def _stream_curto(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Em produção: ciclo de 2s, stream de 15min. Aqui, tudo em milissegundos."""
-    monkeypatch.setattr(rotas_sessao, "INTERVALO_SSE_S", 0.01)
-    monkeypatch.setattr(rotas_sessao, "DURACAO_MAXIMA_STREAM_S", 0.2)
-
-
 class TestStreamDeEventos:
     async def test_exige_login(self, app: FastAPI, sessao: AsyncSession) -> None:
         """Aqui é 401, não redirecionamento.
@@ -121,65 +92,9 @@ class TestStreamDeEventos:
         assert r.status_code == 404
         assert not r.headers["content-type"].startswith("text/event-stream")
 
-    async def test_primeiro_evento_traz_o_estado_de_espera(
-        self, app: FastAPI, sessao: AsyncSession, settings: Settings
-    ) -> None:
-        _, paciente, agendamento, _ = await cenario(sessao)
-        async with cliente(app) as c:
-            await logar(c, sessao, settings, paciente.usuario_id)
-            recebido = await ler_stream(c, f"/sessao/{agendamento.id}/eventos")
-
-        assert "event: estado" in recebido
-        assert "retry: " in recebido  # o cliente aprende quando reconectar
-        assert "Aguardando o profissional" in recebido
-        assert "event: entrar" not in recebido
-
-    async def test_manda_entrar_quando_o_profissional_admite(
-        self, app: FastAPI, sessao: AsyncSession, settings: Settings
-    ) -> None:
-        _, paciente, agendamento, atendimento = await cenario(sessao)
-        atendimento.profissional_entrou_em = agora_utc()
-        atendimento.paciente_admitido_em = agora_utc()
-        await sessao.flush()
-
-        async with cliente(app) as c:
-            await logar(c, sessao, settings, paciente.usuario_id)
-            recebido = await ler_stream(c, f"/sessao/{agendamento.id}/eventos")
-
-        assert "event: entrar" in recebido
-        assert f"data: /sessao/{agendamento.id}/sala" in recebido
-
-    async def test_o_estado_so_e_reenviado_quando_muda(
-        self, app: FastAPI, sessao: AsyncSession, settings: Settings
-    ) -> None:
-        """Vários ciclos sem novidade não podem virar vários eventos.
-
-        Reenviar o mesmo HTML a cada 2s desperdiçaria banda e faria a tela
-        piscar — o ganho sobre o polling desapareceria.
-        """
-        _, paciente, agendamento, _ = await cenario(sessao)
-        async with cliente(app) as c:
-            await logar(c, sessao, settings, paciente.usuario_id)
-            recebido = await ler_stream(c, f"/sessao/{agendamento.id}/eventos")
-
-        # Foram ~20 ciclos de leitura; um único evento saiu.
-        assert recebido.count("event: estado") == 1
-
-    async def test_manda_keepalive_no_silencio(
-        self,
-        app: FastAPI,
-        sessao: AsyncSession,
-        settings: Settings,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """Sem tráfego nenhum, um proxy no caminho derruba a conexão ociosa."""
-        monkeypatch.setattr(rotas_sessao, "INTERVALO_KEEPALIVE_S", 0.03)
-        _, paciente, agendamento, _ = await cenario(sessao)
-        async with cliente(app) as c:
-            await logar(c, sessao, settings, paciente.usuario_id)
-            recebido = await ler_stream(c, f"/sessao/{agendamento.id}/eventos")
-
-        assert ": ping" in recebido
+    # O conteúdo do stream (eventos, keep-alive, entrar) é testado direto em
+    # tests/unit/test_stream_lobby.py: pela pilha ASGI completa, com cobertura,
+    # esses testes penduravam no CI (E5).
 
 
 class TestPollingContinuaSendoPlanoB:

@@ -21,18 +21,31 @@ from app.models import Papel, PerfilPaciente, PerfilProfissional, Usuario
 from app.providers.registry import Providers
 from app.services.auth_service import AuthService, ContextoRequisicao
 
+# Toda dependência aqui é ``async def``, mesmo as triviais: uma dependência
+# síncrona o FastAPI executa numa thread do pool do anyio, um salto de thread
+# por requisição que não compra nada. Na suíte (um laço de eventos por teste)
+# era pior: uma thread herdada de um laço já fechado devolvia o resultado para
+# o laço morto e a requisição pendurava, uma das causas da falha intermitente
+# dos testes de SSE (E5). ``tests/web/test_dependencias.py`` impede a volta.
+
 DbSession = Annotated[AsyncSession, Depends(get_db)]
-Config = Annotated[Settings, Depends(get_settings)]
 
 
-def obter_providers(request: Request) -> Providers:
+async def obter_config() -> Settings:
+    return get_settings()
+
+
+Config = Annotated[Settings, Depends(obter_config)]
+
+
+async def obter_providers(request: Request) -> Providers:
     return request.app.state.providers  # type: ignore[no-any-return]
 
 
 ProvidersAtuais = Annotated[Providers, Depends(obter_providers)]
 
 
-def obter_contexto(request: Request) -> ContextoRequisicao:
+async def obter_contexto(request: Request) -> ContextoRequisicao:
     """IP e user-agent para a trilha de auditoria.
 
     Atrás de proxy, o IP real vem em ``X-Forwarded-For``. Confiar nesse header
