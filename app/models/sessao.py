@@ -11,6 +11,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
     SmallInteger,
     String,
 )
@@ -22,6 +23,7 @@ from app.db.base import Base
 from app.db.mixins import Timestamps, UUIDPk
 from app.models.agenda import Agendamento
 from app.models.enums import StatusSessao, TipoEventoSessao
+from app.services.regras.uso_video import UsoSessao
 
 
 class Sessao(UUIDPk, Timestamps, Base):
@@ -59,6 +61,15 @@ class Sessao(UUIDPk, Timestamps, Base):
     encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     duracao_real_min: Mapped[int | None] = mapped_column(SmallInteger)
 
+    # Uso do vídeo (V2). A estimativa é nossa, calculada no encerramento; o
+    # número do provedor chega depois, pelo worker, e é o que ele cobra.
+    minutos_video_profissional: Mapped[int | None] = mapped_column(SmallInteger)
+    minutos_video_paciente: Mapped[int | None] = mapped_column(SmallInteger)
+    minutos_video_provedor: Mapped[int | None] = mapped_column(Integer)
+    #: Quando o worker consultou o provedor, mesmo que ele não tenha informado
+    #: nada: sem isto, uma sessão sem dados seria consultada a cada ciclo.
+    uso_video_apurado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     # As "chaves de acesso aleatórias" do requisito original. Geradas com
     # secrets.token_urlsafe(32), exibidas UMA vez, guardadas só como hash.
     chave_acesso_paciente_hash: Mapped[str | None] = mapped_column(String(64))
@@ -92,6 +103,14 @@ class Sessao(UUIDPk, Timestamps, Base):
         isto é sempre verdadeiro; a checagem fica como defesa do pipeline.
         """
         return self.transcricao_consentida_paciente and self.transcricao_consentida_profissional
+
+    @property
+    def uso_video(self) -> UsoSessao:
+        return UsoSessao(
+            minutos_profissional=self.minutos_video_profissional,
+            minutos_paciente=self.minutos_video_paciente,
+            minutos_provedor=self.minutos_video_provedor,
+        )
 
     def __repr__(self) -> str:
         return f"<Sessao {self.agendamento_id} {self.status}>"

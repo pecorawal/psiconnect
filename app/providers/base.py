@@ -119,6 +119,14 @@ class VideoProvider(Protocol):
 
     async def encerrar_sala(self, nome: str) -> None: ...
 
+    async def participante_minutos(self, sala: str) -> int | None:
+        """Participante-minutos que o provedor mediu na sala (o que ele cobra).
+
+        ``None`` quando não há dado: a sala não foi usada ou o provedor ainda
+        não consolidou. Quem chama fica com a estimativa própria.
+        """
+        ...
+
     def url_de_entrada(self, sala_url: str, token: str) -> str:
         """URL final do iframe, com o token no parâmetro que o provedor espera.
 

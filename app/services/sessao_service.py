@@ -38,6 +38,7 @@ from app.models import (
 )
 from app.providers.base import Participante, VideoProvider
 from app.services.parametros_service import ParametrosService
+from app.services.regras.uso_video import minutos_cobrados
 from app.services.termos_service import TermosService
 
 log = get_logger(__name__)
@@ -259,6 +260,11 @@ class SessaoService:
         sessao.encerrada_em = agora
         if sessao.iniciada_em:
             sessao.duracao_real_min = int((agora - sessao.iniciada_em).total_seconds() // 60)
+        # Estimativa de uso do vídeo (V2): do momento em que cada um pôde estar
+        # na chamada até o fim. O paciente conta da admissão, não do lobby — na
+        # sala de espera ele ainda não está na chamada do provedor.
+        sessao.minutos_video_profissional = minutos_cobrados(sessao.profissional_entrou_em, agora)
+        sessao.minutos_video_paciente = minutos_cobrados(sessao.paciente_admitido_em, agora)
 
         agendamento = sessao.agendamento
         agendamento.status = StatusAgendamento.REALIZADO

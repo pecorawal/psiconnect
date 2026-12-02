@@ -25,7 +25,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.core.deps import Config, DbSession, StaffAutorizado
 from app.core.templating import responder
-from app.core.tempo import agora_utc
+from app.core.tempo import agora_utc, para_local
 from app.db.sessao import UnitOfWork
 from app.models import (
     MODULOS_SISTEMA,
@@ -247,6 +247,48 @@ def montar(templates: Jinja2Templates) -> APIRouter:
                 perfil.status_cadastro = StatusCadastro.REJEITADO
 
         return await listar_profissionais(request, staff, sessao)
+
+    # --- Custo do vídeo (V2) -------------------------------------------------
+
+    @router.get("/financeiro/video", name="admin_uso_video")
+    async def uso_video(
+        request: Request,
+        staff: StaffAutorizado,
+        sessao: DbSession,
+        settings: Config,
+        mes: str | None = None,
+    ) -> Response:
+        """Participante-minutos e custo estimado do provedor de vídeo no mês.
+
+        ``mes`` vem como ``AAAA-MM`` (o valor de um ``<input type="month">``);
+        sem ele, ou inválido, vale o mês corrente.
+        """
+        from app.services.uso_video_service import UsoVideoService
+
+        hoje = para_local(agora_utc())
+        ano, numero = hoje.year, hoje.month
+        if mes:
+            try:
+                ano_txt, mes_txt = mes.split("-", 1)
+                ano, numero = int(ano_txt), int(mes_txt)
+                if not 1 <= numero <= 12 or not 2020 <= ano <= 2100:
+                    raise ValueError
+            except ValueError:
+                ano, numero = hoje.year, hoje.month
+
+        relatorio = await UsoVideoService(sessao, ParametrosService(sessao, settings)).relatorio(
+            ano, numero
+        )
+        return responder(
+            request,
+            templates,
+            template_completo="admin/video.html",
+            contexto={
+                "titulo": "Custo do vídeo",
+                "relatorio": relatorio,
+                "mes_valor": f"{ano:04d}-{numero:02d}",
+            },
+        )
 
     # --- Parâmetros do sistema ---------------------------------------------
 

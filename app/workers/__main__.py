@@ -23,7 +23,7 @@ from app.core.logging import configurar_logging, get_logger
 from app.db.sessao import fechar_engine, get_sessionmaker, init_engine
 from app.providers.registry import montar_providers
 from app.services.parametros_service import ParametrosService
-from app.workers import agenda, outbox
+from app.workers import agenda, outbox, video
 
 log = get_logger(__name__)
 
@@ -53,6 +53,7 @@ async def ciclo() -> dict[str, int]:
         "no_show": 0,
         "creditos": 0,
         "lembretes": 0,
+        "uso_video": 0,
         "enviadas": 0,
         "falhas": 0,
     }
@@ -77,11 +78,13 @@ async def ciclo() -> dict[str, int]:
                         resultado[nome] = await agenda.expirar_creditos(sessao)
                     elif nome == "lembretes":
                         resultado[nome] = await agenda.enviar_lembretes(sessao, parametros)
+                    elif nome == "uso_video":
+                        resultado[nome] = await video.apurar_uso(sessao, providers.video)
             except Exception:
                 await sessao.rollback()
                 log.exception("worker.tarefa_falhou", tarefa=nome)
 
-        for nome in ("salas", "expiradas", "no_show", "creditos", "lembretes"):
+        for nome in ("salas", "expiradas", "no_show", "creditos", "lembretes", "uso_video"):
             await _rodar(nome)
 
         try:

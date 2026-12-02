@@ -9,18 +9,19 @@ aqui e atualize a fase correspondente no roadmap no mesmo commit.
 Legenda de prioridade: **P0** bloqueia produção ou é risco · **P1** próximo a
 fazer · **P2** depois · **⛔** bloqueado por algo externo.
 
-## Estado em 2026-12-01
+## Estado em 2026-12-02
 
-- `dev` e `main` sincronizados com o `origin`. PRs #1 a #7 (dev → main)
+- `dev` e `main` sincronizados com o `origin`. PRs #1 a #10 (dev → main)
   mergeados; o #4 levou S1 (alerta de risco), N1 (e-mail SMTP) e o
   `make app-up`, o #5 os lembretes (N2), o #6 a política de cancelamento (N5),
-  o #7 a transcrição obrigatória com aceite dos dois (S2). Cancelamento pelo
-  profissional (N6) na `dev`.
+  o #7 a transcrição obrigatória com aceite dos dois (S2); do #8 ao #10, o
+  cancelamento pelo profissional (N6), os testes de SSE estáveis (E5) e o
+  destino do admin depois do login.
 - Ambiente remontado num PC novo (Fedora, podman). Dependências agora fixadas
   em `requirements.txt` (`make deps` instala por ele; `make requirements`
   regenera); MinIO pela imagem `chainguard/minio`, porque a oficial deixou de
   ser pública; o seed cria o bucket fora de produção.
-- Suíte completa verde (440 testes) com Postgres e MinIO locais; `ruff` e
+- Suíte completa verde (474 testes) com Postgres e MinIO locais; `ruff` e
   `mypy --strict` limpos.
 - `make app-up` roda app + worker também no podman (`Containerfile`, serviços
   `app`/`worker` no profile `app` do compose); `make dev` segue para o dia a dia.
@@ -54,7 +55,7 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 | # | Item | Prio | Observação |
 |---|---|---|---|
 | V1 | ⛔ Criar conta no daily.co, preencher `DAILY_API_KEY`/`DAILY_DOMAIN` e homologar em sandbox | P1 | Adaptador e testes de contrato prontos |
-| V2 | Instrumentar minutos consumidos por sessão | P1 | Nota de custo em [06-integracoes.md](06-integracoes.md) |
+| ~~V2~~ | ~~Instrumentar minutos consumidos por sessão~~ ✅ | P1 | Estimativa no encerramento, medição do provedor apurada pelo worker, relatório em `/admin/financeiro/video` ([06-integracoes.md](06-integracoes.md)) |
 | V3 | Decidir: UI *prebuilt* do daily.co ou SDK vendorizado com grade própria | P2 | Depende de V1 |
 
 ## Fase 3 — notificações reais (sem dependência de pagamento)

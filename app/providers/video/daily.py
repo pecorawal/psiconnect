@@ -192,6 +192,25 @@ class DailyVideoProvider:
         # 404 é sucesso: a sala pode ter expirado sozinha antes do encerramento.
         await self._requisitar("DELETE", f"/rooms/{nome}", aceitar_404=True)
 
+    async def participante_minutos(self, sala: str) -> int | None:
+        """Soma a duração de cada participante nas reuniões da sala.
+
+        ``GET /meetings?room=`` devolve uma entrada por reunião (quem sai e
+        volta pode abrir mais de uma) e, em cada uma, ``duration`` em segundos
+        por participante. O arredondamento para cima é por participante, como
+        a cobrança.
+        """
+        dados = await self._requisitar("GET", f"/meetings?room={sala}", aceitar_404=True)
+        reunioes = dados.get("data") or []
+        if not reunioes:
+            return None
+        total = 0
+        for reuniao in reunioes:
+            for participante in reuniao.get("participants") or []:
+                segundos = int(participante.get("duration") or 0)
+                total += -(-segundos // 60)
+        return total
+
     def url_de_entrada(self, sala_url: str, token: str) -> str:
         """O daily.co lê o token do parâmetro ``t``.
 

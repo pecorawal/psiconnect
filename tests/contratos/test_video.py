@@ -87,6 +87,9 @@ def api() -> Any:
         mock.delete(f"{BASE_URL}/rooms/{SALA}").mock(
             return_value=httpx.Response(200, json={"deleted": True, "name": SALA})
         )
+        mock.get(f"{BASE_URL}/meetings", params={"room": SALA}).mock(
+            return_value=httpx.Response(200, json={"total_count": 0, "data": []})
+        )
         yield mock
 
 
@@ -135,6 +138,81 @@ class TestContratoComum:
             return_value=httpx.Response(404, json={"error": "not-found"})
         )
         await provedor.encerrar_sala(SALA)
+
+    async def test_sala_sem_uso_nao_tem_minutos(self, provedor: VideoProvider, api: Any) -> None:
+        """Sem dado é ``None``, não zero: quem chama fica com a estimativa."""
+        await provedor.criar_sala(SALA, agora_utc() + timedelta(hours=1))
+        assert await provedor.participante_minutos(SALA) is None
+
+
+# ---------------------------------------------------------------------------
+# Uso medido (V2)
+# ---------------------------------------------------------------------------
+
+
+def _reuniao(*duracoes_s: int) -> dict[str, Any]:
+    """Uma entrada de `GET /v1/meetings`, campos conforme a doc do daily.co."""
+    return {
+        "id": "a1b2c3d4-0000-0000-0000-000000000000",
+        "room": SALA,
+        "start_time": 1_796_000_000,
+        "duration": max(duracoes_s, default=0),
+        "ongoing": False,
+        "max_participants": len(duracoes_s),
+        "participants": [
+            {
+                "user_id": f"u{i}",
+                "participant_id": f"p{i}",
+                "user_name": "X",
+                "join_time": 1_796_000_000,
+                "duration": d,
+            }
+            for i, d in enumerate(duracoes_s)
+        ],
+    }
+
+
+class TestUsoMedido:
+    async def test_daily_soma_participantes_arredondando_cada_um(self) -> None:
+        """Quem sai e volta abre outra reunião: as duas contam."""
+        with respx.mock as mock:
+            mock.get(f"{BASE_URL}/meetings", params={"room": SALA}).mock(
+                return_value=httpx.Response(
+                    200,
+                    json={"total_count": 2, "data": [_reuniao(3000, 2941), _reuniao(61)]},
+                )
+            )
+            minutos = await DailyVideoProvider(_settings()).participante_minutos(SALA)
+        assert minutos == 50 + 50 + 2
+
+    async def test_daily_sala_apagada_e_sem_dado(self) -> None:
+        with respx.mock as mock:
+            mock.get(f"{BASE_URL}/meetings", params={"room": SALA}).mock(
+                return_value=httpx.Response(404, json={"error": "not-found"})
+            )
+            assert await DailyVideoProvider(_settings()).participante_minutos(SALA) is None
+
+    async def test_daily_erro_do_provedor_estoura(self) -> None:
+        """O worker trata e tenta de novo no próximo ciclo; aqui não se engole."""
+        with respx.mock as mock:
+            mock.get(f"{BASE_URL}/meetings", params={"room": SALA}).mock(
+                return_value=httpx.Response(500, json={"error": "server-error"})
+            )
+            with pytest.raises(FalhaNoVideo):
+                await DailyVideoProvider(_settings()).participante_minutos(SALA)
+
+    async def test_fake_mede_quem_recebeu_token_ate_o_encerramento(self) -> None:
+        fake = FakeVideoProvider(_settings())
+        expira = agora_utc() + timedelta(hours=1)
+        await fake.criar_sala(SALA, expira)
+        await fake.emitir_token(SALA, _profissional(), expira)
+        await fake.emitir_token(SALA, _paciente(), expira)
+        await fake.emitir_token(SALA, _paciente(), expira)  # recarregou a página
+        assert await fake.participante_minutos(SALA) is None  # ainda em andamento
+
+        await fake.encerrar_sala(SALA)
+        # Dois participantes por segundos: cada um arredonda para 1 minuto.
+        assert await fake.participante_minutos(SALA) == 2
 
 
 # ---------------------------------------------------------------------------

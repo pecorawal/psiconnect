@@ -42,6 +42,9 @@ class ChaveParametro:
     TAXA_PIX_PERCENTUAL = "pagamento.taxa_pix_percentual"
     TAXA_CREDITO_PERCENTUAL = "pagamento.taxa_credito_percentual"
     TAXA_DEBITO_PERCENTUAL = "pagamento.taxa_debito_percentual"
+    VIDEO_PRECO_PARTICIPANTE_MIN_USD = "video.preco_participante_minuto_usd"
+    VIDEO_FRANQUIA_MENSAL_MIN = "video.franquia_mensal_participante_min"
+    COTACAO_USD_BRL = "financeiro.cotacao_usd_brl"
 
 
 class ParametroSistema(Base):
