@@ -102,6 +102,11 @@ class Settings(BaseSettings):
     embedding_dim: int = 1536
     openai_api_key: str = ""
     chave_cripto_transcricao: str = ""
+    #: faster-whisper (ADR 0019): modelo, CPU e onde guardar o modelo baixado.
+    #: "base" roda em máquina modesta; "small" transcreve melhor e pede ~2x CPU.
+    whisper_modelo: str = "base"
+    whisper_threads: int = 2
+    whisper_dir: Path = RAIZ_PROJETO / ".modelos_whisper"
     #: IA generativa. Na fase de testes, a conta DeepSeek do dono (créditos curtos).
     ia_provider: Literal["fake", "deepseek"] = "fake"
     ia_base_url: str = ""

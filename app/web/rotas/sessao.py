@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request, Response
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.deps import Config, Contexto, DbSession, ProvidersAtuais, UsuarioAtual
@@ -21,6 +21,11 @@ from app.models import Papel, Sessao, TipoTermo, Usuario
 from app.services.parametros_service import ParametrosService
 from app.services.sessao_service import EstadoLobby, SessaoService
 from app.services.termos_service import TermosService
+from app.services.transcricao_service import (
+    LIMITE_BYTES_BLOCO,
+    BlocoGrandeDemais,
+    TranscricaoService,
+)
 
 log = get_logger(__name__)
 
@@ -338,6 +343,67 @@ def montar(templates: Jinja2Templates) -> APIRouter:
                 "aguardando_paciente": (
                     eh_profissional and sessao_atendimento.paciente_admitido_em is None
                 ),
+            },
+        )
+
+    # --- Transcrição (ADR 0019) ---------------------------------------------
+
+    def _transcricao(
+        sessao: DbSession, settings: Config, providers: ProvidersAtuais
+    ) -> TranscricaoService:
+        return TranscricaoService(sessao, settings, providers.transcricao, providers.embeddings)
+
+    @router.post("/{agendamento_id}/audio", name="sessao_audio")
+    async def receber_audio(
+        request: Request,
+        usuario: UsuarioAtual,
+        sessao: DbSession,
+        settings: Config,
+        providers: ProvidersAtuais,
+        agendamento_id: uuid.UUID,
+    ) -> Response:
+        """Um bloco do microfone de quem está chamando (corpo cru, webm/opus).
+
+        O áudio vive só nesta requisição: é transcrito em memória e descartado.
+        CSRF vem no header ``X-CSRF-Token`` (o JS manda via ``fetch``).
+        """
+        declarado = int(request.headers.get("content-length") or 0)
+        if declarado > LIMITE_BYTES_BLOCO:
+            raise BlocoGrandeDemais()
+        audio = await request.body()
+        sessao_atendimento = await _servico(sessao, settings, providers).buscar_por_agendamento(
+            agendamento_id, usuario
+        )
+        async with UnitOfWork(sessao):
+            falas = await _transcricao(sessao, settings, providers).receber_bloco(
+                sessao_atendimento, usuario, audio
+            )
+        del audio
+        return JSONResponse({"falas": falas})
+
+    @router.get("/{agendamento_id}/transcricao", name="sessao_transcricao")
+    async def ver_transcricao(
+        request: Request,
+        usuario: UsuarioAtual,
+        sessao: DbSession,
+        settings: Config,
+        providers: ProvidersAtuais,
+        agendamento_id: uuid.UUID,
+    ) -> Response:
+        """Só o paciente e o profissional daquela sessão (ADR 0015); a equipe não."""
+        sessao_atendimento = await _servico(sessao, settings, providers).buscar_por_agendamento(
+            agendamento_id, usuario
+        )
+        falas = await _transcricao(sessao, settings, providers).ler(sessao_atendimento, usuario)
+        return responder(
+            request,
+            templates,
+            template_completo="sessao/transcricao.html",
+            contexto={
+                "titulo": "Transcrição da sessão",
+                "sessao": sessao_atendimento,
+                "falas": falas,
+                "eh_profissional": usuario.id == sessao_atendimento.agendamento.profissional_id,
             },
         )
 

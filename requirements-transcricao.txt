@@ -1,0 +1,17 @@
+# Transcrição local (faster-whisper), opcional: só a imagem que transcreve
+# precisa. O CI e a suíte usam o provedor falso e não instalam isto.
+# Versões fixas, todas com pelo menos duas semanas de publicação em 2026-12-03.
+faster-whisper==1.2.1
+ctranslate2==4.9.0
+# av 17+ removeu o metadata_errors que o faster-whisper 1.2.1 usa ao decodificar.
+av==16.1.0
+onnxruntime==1.32.0
+tokenizers==0.23.3
+huggingface-hub==2.4.0
+hf-xet==1.8.0
+filelock==4.2.12
+fsspec==2026.9.0
+flatbuffers==25.12.19
+protobuf==7.36.2
+numpy==2.5.5
+tqdm==4.70.1

@@ -51,3 +51,6 @@ tree.bak
 
 # --- Observabilidade: token copiado do .env por make observabilidade-up ---
 observabilidade/.metricas_token
+
+# --- Modelos do faster-whisper (baixados na primeira transcrição) ---
+.modelos_whisper/
