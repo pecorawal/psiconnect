@@ -171,3 +171,11 @@ class TipoToken(StrEnum):
 class OrigemSessaoLogin(StrEnum):
     WEB = "WEB"
     APP = "APP"
+
+
+class FalanteTranscricao(StrEnum):
+    """Quem falou. Vem de quem enviou o áudio: cada participante manda só o
+    próprio microfone, então não é preciso adivinhar vozes (ADR 0019)."""
+
+    PROFISSIONAL = "PROFISSIONAL"
+    PACIENTE = "PACIENTE"

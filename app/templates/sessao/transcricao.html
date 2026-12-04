@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Transcrição da sessão{% endblock %}
+
+{% macro tempo(ms) %}{{ "%02d:%02d"|format(ms // 60000, (ms // 1000) % 60) }}{% endmacro %}
+
+{% block conteudo %}
+<section class="mx-auto w-full max-w-3xl px-4 py-10">
+  <a href="/painel" class="text-sm text-teal-700 hover:underline">← Voltar ao painel</a>
+  <h1 class="mt-3 text-2xl font-bold text-slate-900">Transcrição da sessão</h1>
+  <p class="mt-1 text-sm text-slate-600">
+    {{ sessao.agendamento.inicio_utc | data_br }} às {{ sessao.agendamento.inicio_utc | hora_br }}
+    {% if eh_profissional %}
+      · {{ sessao.agendamento.paciente.usuario.nome_completo }}
+    {% else %}
+      · {{ sessao.agendamento.profissional.nome_exibicao }}
+    {% endif %}
+  </p>
+  <p class="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+    Só você e {{ "o paciente" if eh_profissional else "o profissional" }} desta sessão podem ler
+    este texto. Ele fica guardado cifrado; o áudio não foi gravado. A transcrição é automática e
+    pode ter erros.
+  </p>
+
+  {% if falas %}
+  <ol class="mt-6 space-y-3">
+    {% for f in falas %}
+    <li class="flex gap-3">
+      <span class="w-12 shrink-0 pt-0.5 font-mono text-xs text-slate-400">{{ tempo(f.inicio_ms) }}</span>
+      <div class="flex-1 rounded-2xl px-4 py-2 text-sm leading-relaxed
+                  {% if f.falante.value == 'PROFISSIONAL' %}bg-teal-50 text-teal-950{% else %}bg-white border border-slate-200 text-slate-800{% endif %}">
+        <span class="block text-xs font-semibold uppercase tracking-wide
+                     {% if f.falante.value == 'PROFISSIONAL' %}text-teal-700{% else %}text-slate-500{% endif %}">
+          {{ "Profissional" if f.falante.value == "PROFISSIONAL" else "Paciente" }}
+        </span>
+        {{ f.texto }}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+    Ainda não há texto transcrito para esta sessão.
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

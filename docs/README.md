@@ -34,6 +34,7 @@
 | [0016](adr/0016-observabilidade-e-custos.md) | Métricas em toda rota (Prometheus/Grafana), custos contabilizados e IA de teste com orçamento |
 | [0017](adr/0017-embeddings-openai-1536.md) | Embeddings da OpenAI, 1536 dimensões (T1) |
 | [0018](adr/0018-prontuario-eletronico.md) | Prontuário eletrônico a partir da transcrição: rascunho por IA, confirmação do psicólogo libera o repasse (T2) |
+| [0019](adr/0019-captura-e-transcricao-local.md) | Cada participante envia o próprio microfone em blocos; transcrição local (faster-whisper) em memória |
 
 ## Assets
 

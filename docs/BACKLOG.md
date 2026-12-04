@@ -77,11 +77,15 @@ fazer · **P2** depois · **⛔** bloqueado por algo externo.
 |---|---|---|---|
 | ~~T1~~ | ~~**Decidir antes de começar:** embedding local (1024) ou OpenAI (1536)~~ ✅ | P1 | OpenAI, 1536 ([ADR 0017](adr/0017-embeddings-openai-1536.md)) |
 | ~~T2~~ | ~~Decisão de negócio nº 5: a plataforma vira prontuário eletrônico?~~ ✅ | P1 | **Sim**, a partir da transcrição ([ADR 0018](adr/0018-prontuario-eletronico.md)); itens P1–P6 abaixo |
-| T3 | Transcrição local (`faster-whisper`) como padrão; API de terceiro só por opt-in | P1 | Recomendação técnica da pendência 2 |
-| T4 | Pipeline áudio → trechos → AES-GCM → embeddings → pgvector (HNSW) | P2 | O áudio nunca toca o disco |
+| ~~T3~~ | ~~Transcrição local (`faster-whisper`) como padrão; API de terceiro só por opt-in~~ ✅ | P1 | [ADR 0019](adr/0019-captura-e-transcricao-local.md); `requirements-transcricao.txt` |
+| ~~T4~~ | ~~Pipeline áudio → trechos → AES-GCM → embeddings → pgvector (HNSW)~~ ✅ | P2 | Blocos de 20 s do microfone de cada participante; embeddings ainda no provedor falso (falta a chave da OpenAI) |
 | T5 | "Baixar" e "excluir minha transcrição" | P2 | Art. 18 |
-| T6 | Acesso à transcrição só pelo par paciente–profissional da sessão (troca de profissional não leva histórico) | P1 com T4 | [ADR 0015](adr/0015-consentimento-do-profissional-na-transcricao.md) |
+| ~~T6~~ | ~~Acesso à transcrição só pelo par paciente–profissional da sessão (troca de profissional não leva histórico)~~ ✅ | P1 com T4 | Acesso por sessão; admin e estranhos recebem 404 |
 | T7 | Anonimização das transcrições para o conjunto de IA (nomes, contatos, registros, datas, locais) | P1 antes de usar dado para IA | ADR 0015; LGPD art. 12 |
+| T8 | Captura seguir o mudo do daily.co (eventos do `daily-js`): hoje quem silencia na chamada continua transcrito | P1 antes do daily.co em produção | ADR 0019 |
+| T9 | Medir quantas sessões simultâneas a CPU da VPS transcreve (métrica `psiconnect_transcricao_processamento_segundos`) e escolher entre `base` e `small` | P1 antes de abrir para volume | ADR 0019 |
+| T10 | Embeddings reais da OpenAI (ADR 0017), com custo contabilizado como a IA | P1 | Depende da `OPENAI_API_KEY` |
+| T11 | HTTPS na VPS: sem TLS o navegador não libera o microfone | P1 para produção | ADR 0019 |
 
 ## Prontuário eletrônico (ADR 0018)
 

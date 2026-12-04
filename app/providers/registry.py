@@ -12,15 +12,19 @@ from app.core.config import Settings
 from app.core.erros import ProviderIndisponivel
 from app.providers.armazenamento.local import LocalStorageProvider
 from app.providers.base import (
+    EmbeddingProvider,
     IAProvider,
     NotificationProvider,
     PaymentProvider,
     StorageProvider,
+    TranscriptionProvider,
     VideoProvider,
 )
+from app.providers.embeddings.fake import FakeEmbeddingProvider
 from app.providers.ia.fake import FakeIAProvider
 from app.providers.notificacao.console import ConsoleNotificationProvider
 from app.providers.pagamento.fake import FakePaymentProvider
+from app.providers.transcricao.fake import FakeTranscriptionProvider
 from app.providers.video.fake import FakeVideoProvider
 
 
@@ -31,6 +35,8 @@ class Providers:
     notificacao: NotificationProvider
     armazenamento: StorageProvider
     ia: IAProvider
+    transcricao: TranscriptionProvider
+    embeddings: EmbeddingProvider
 
 
 def montar_providers(settings: Settings) -> Providers:
@@ -40,6 +46,8 @@ def montar_providers(settings: Settings) -> Providers:
         notificacao=_notificacao(settings),
         armazenamento=_armazenamento(settings),
         ia=_ia(settings),
+        transcricao=_transcricao(settings),
+        embeddings=_embeddings(settings),
     )
 
 
@@ -132,3 +140,32 @@ def _ia(settings: Settings) -> IAProvider:
             )
         return DeepSeekIAProvider(settings)
     raise ProviderIndisponivel(f"Provedor de IA '{settings.ia_provider}' ainda não implementado.")
+
+
+def _transcricao(settings: Settings) -> TranscriptionProvider:
+    if settings.transcricao_provider == "fake":
+        return FakeTranscriptionProvider()
+    if settings.transcricao_provider == "faster_whisper":
+        from app.providers.transcricao.faster_whisper import FasterWhisperProvider
+
+        try:
+            import faster_whisper  # noqa: F401
+        except ImportError as exc:
+            raise ProviderIndisponivel(
+                "TRANSCRICAO_PROVIDER=faster_whisper sem o pacote: "
+                "pip install -r requirements-transcricao.txt"
+            ) from exc
+        return FasterWhisperProvider(settings)
+    # API de terceiro só por opt-in explícito, e ainda não existe (ADR 0003).
+    raise ProviderIndisponivel(
+        f"Provedor de transcrição '{settings.transcricao_provider}' ainda não implementado."
+    )
+
+
+def _embeddings(settings: Settings) -> EmbeddingProvider:
+    if settings.embedding_provider == "fake":
+        return FakeEmbeddingProvider()
+    # OpenAI (ADR 0017) chega com a OPENAI_API_KEY.
+    raise ProviderIndisponivel(
+        f"Provedor de embeddings '{settings.embedding_provider}' ainda não implementado."
+    )

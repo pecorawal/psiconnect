@@ -158,3 +158,33 @@ def amostras(nome: str, **rotulos: Any) -> float:
             if all(amostra.labels.get(k) == str(v) for k, v in rotulos.items()):
                 total += amostra.value
     return total
+
+
+# --- Transcrição (ADR 0019) --------------------------------------------------
+
+TRANSCRICAO_BLOCOS = Counter(
+    "psiconnect_transcricao_blocos_total",
+    "Blocos de áudio recebidos para transcrever, por resultado.",
+    ["resultado"],
+    registry=REGISTRO,
+)
+TRANSCRICAO_AUDIO_SEGUNDOS = Counter(
+    "psiconnect_transcricao_audio_segundos_total",
+    "Segundos de áudio transcritos (e descartados).",
+    ["provedor"],
+    registry=REGISTRO,
+)
+TRANSCRICAO_PROCESSAMENTO = Histogram(
+    "psiconnect_transcricao_processamento_segundos",
+    "Tempo para transcrever um bloco. Dividido pela duração do bloco, diz se a "
+    "CPU da VPS dá conta das sessões simultâneas.",
+    ["provedor"],
+    buckets=(0.25, 0.5, 1, 2, 4, 8, 15, 30, 60),
+    registry=REGISTRO,
+)
+TRANSCRICAO_TRECHOS = Counter(
+    "psiconnect_transcricao_trechos_total",
+    "Falas gravadas (cifradas), por falante.",
+    ["falante"],
+    registry=REGISTRO,
+)

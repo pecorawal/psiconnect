@@ -21,13 +21,17 @@
 
     <div class="flex items-center gap-2">
       {% if sessao.transcricao_ativa %}
-      <span class="flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs
+      {# Status real da captura: o JS atualiza o rótulo (ativa, sem microfone,
+         falha de rede). Sem JS, ninguém é transcrito — e a tela diz isso. #}
+      <span id="transcricao" role="status" data-estado="iniciando"
+            data-url="/sessao/{{ sessao.agendamento_id }}/audio"
+            class="flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs
                    text-teal-800">
         <span class="h-1.5 w-1.5 rounded-full bg-teal-600" aria-hidden="true"></span>
-        Transcrição ativa
+        <span data-rotulo>Ativando a transcrição…</span>
       </span>
       {% endif %}
-      <form method="post" action="/sessao/{{ sessao.agendamento_id }}/encerrar">
+      <form method="post" action="/sessao/{{ sessao.agendamento_id }}/encerrar" data-encerra-sessao>
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button type="submit"
                 class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-medium text-white
@@ -74,4 +78,10 @@
     apenas a transcrição em texto é guardada, de forma cifrada.
   </p>
 </section>
+{% endblock %}
+
+{% block scripts %}
+{% if sessao.transcricao_ativa %}
+<script src="{{ url_for('static', path='js/transcricao.js') }}" defer></script>
+{% endif %}
 {% endblock %}

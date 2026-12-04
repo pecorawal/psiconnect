@@ -18,6 +18,7 @@ from app.models.enums import (
     STATUS_OCUPAM_AGENDA,
     CanalNotificacao,
     Conselho,
+    FalanteTranscricao,
     MetodoPagamento,
     OrigemSessaoLogin,
     Papel,
@@ -62,6 +63,7 @@ from app.models.taxonomia import (
     Sintoma,
     SintomaEspecialidade,
 )
+from app.models.transcricao import Transcricao, TrechoTranscricao
 from app.models.usuario import SessaoLogin, TokenVerificacao, Usuario
 
 __all__ = [
@@ -87,6 +89,7 @@ __all__ = [
     "EventoPontuacao",
     "EventoSessao",
     "EventoWebhook",
+    "FalanteTranscricao",
     "LogAuditoria",
     "MetodoPagamento",
     "Notificacao",
@@ -121,6 +124,8 @@ __all__ = [
     "TipoTermo",
     "TipoToken",
     "TokenVerificacao",
+    "Transcricao",
+    "TrechoTranscricao",
     "UsoIA",
     "Usuario",
     "VerificacaoResponsavel",

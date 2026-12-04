@@ -173,18 +173,33 @@ class NotificationProvider(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class TrechoBruto:
+    """Uma fala dentro do bloco de áudio; tempos relativos ao início do bloco."""
+
     ordem: int
     inicio_ms: int
     fim_ms: int
     texto: str
-    falante: str = "DESCONHECIDO"
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoTranscricao:
+    trechos: Sequence[TrechoBruto]
+    #: Duração do áudio recebido (falado ou não): base das métricas e da
+    #: posição do bloco na linha do tempo da sessão.
+    duracao_ms: int
 
 
 @runtime_checkable
 class TranscriptionProvider(Protocol):
-    nome: str
+    """Transcreve **em memória** um bloco de áudio (webm/opus, wav...).
 
-    async def transcrever(self, audio: bytes, idioma: str = "pt") -> Sequence[TrechoBruto]: ...
+    Nenhuma implementação pode gravar o áudio em disco (ADR 0003).
+    """
+
+    nome: str
+    modelo: str
+
+    async def transcrever(self, audio: bytes, idioma: str = "pt") -> ResultadoTranscricao: ...
 
 
 @runtime_checkable

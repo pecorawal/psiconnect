@@ -16,16 +16,20 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /srv/psiconnect
 
 # Dependências primeiro: a camada só é refeita quando o requirements.txt muda.
-COPY requirements.txt ./
+COPY requirements.txt requirements-transcricao.txt ./
 RUN pip install -r requirements.txt
+# Transcrição local (ADR 0019). Desligue com --build-arg COM_TRANSCRICAO=0 para
+# uma imagem ~250 MB menor (aí só TRANSCRICAO_PROVIDER=fake funciona).
+ARG COM_TRANSCRICAO=1
+RUN if [ "$COM_TRANSCRICAO" = "1" ]; then pip install -r requirements-transcricao.txt; fi
 
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
 RUN useradd --system --uid 10001 --home-dir /srv/psiconnect psiconnect \
-    && mkdir -p storage_local \
-    && chown psiconnect storage_local
+    && mkdir -p storage_local .modelos_whisper \
+    && chown psiconnect storage_local .modelos_whisper
 USER psiconnect
 
 EXPOSE 8000

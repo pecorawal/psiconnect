@@ -170,6 +170,14 @@ busca semântica restrita ao dono; acesso por par paciente–profissional (quem
 troca de profissional não leva o histórico); conjunto anonimizado para IA; retenção e expurgo; "baixar" e "excluir minha
 transcrição" (art. 18).
 
+**Feito (2026-12-03):** captura do microfone de cada participante em blocos de
+20 s, transcrição local com faster-whisper em memória, falas cifradas com AES-GCM
+e embeddings no pgvector com HNSW; leitura só pelos dois da sessão
+([ADR 0019](adr/0019-captura-e-transcricao-local.md)). **Falta:** embeddings
+reais (T10), seguir o mudo do daily.co (T8), capacidade da VPS (T9), HTTPS
+(T11), retenção e expurgo, "baixar" e "excluir" (T5), anonimização (T7) e o
+prontuário (P1–P8).
+
 > **Decidido (T2):** a plataforma vira prontuário eletrônico a partir da
 > transcrição: pré-análise por IA gera um rascunho, o psicólogo complementa e
 > confirma com o próprio login, e só então o valor da sessão é liberado

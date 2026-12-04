@@ -84,6 +84,14 @@ services:
       # Rodando tudo no podman, o e-mail sai de verdade para o Mailpit
       # (http://localhost:8025). O .env segue com console para os testes.
       NOTIFICACAO_PROVIDER: smtp
+      # Transcrição real, local (ADR 0019). O modelo é baixado uma vez para o
+      # volume abaixo. Pouca memória na máquina? TRANSCRICAO_PROVIDER: fake.
+      TRANSCRICAO_PROVIDER: faster_whisper
+      WHISPER_MODELO: base
+      WHISPER_THREADS: "2"
+      WHISPER_DIR: /srv/psiconnect/.modelos_whisper
+    volumes:
+      - whispermodelos:/srv/psiconnect/.modelos_whisper
     depends_on: [db, mailpit, minio]
     restart: unless-stopped
 
@@ -147,3 +155,4 @@ volumes:
   miniodata:
   prometheusdata:
   grafanadata:
+  whispermodelos:
